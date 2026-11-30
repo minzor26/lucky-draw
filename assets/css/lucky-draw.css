@@ -1397,6 +1397,10 @@ h1, h2, h3, h4, h5, h6 {
     transform: scale(1.15) rotate(5deg);
 }
 
+.prize-card:hover .prize-card-product-img {
+    transform: scale(1.12) translateY(-3px);
+}
+
 .prize-value-tag {
     font-family: var(--font-mono);
     font-size: 0.85rem;

@@ -516,7 +516,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 elements.modalPrizeDesc.textContent = prize.congratulationText || prize.description;
             }
             if (elements.modalPrizeIcon) {
-                elements.modalPrizeIcon.textContent = luckyWheel ? luckyWheel.getGlyphForIcon(prize.icon) : '🎁';
+                if (prize.image) {
+                    elements.modalPrizeIcon.innerHTML = `<img src="${prize.image}" alt="${prize.name}" style="max-width: 90px; max-height: 90px; object-fit: contain; filter: drop-shadow(0 8px 20px rgba(0,0,0,0.7)); border-radius: 8px;">`;
+                } else {
+                    elements.modalPrizeIcon.textContent = luckyWheel ? luckyWheel.getGlyphForIcon(prize.icon) : '🎁';
+                }
             }
             const claimCode = 'WIN-' + Math.floor(1000 + Math.random() * 9000) + '-' + prize.tier.toUpperCase();
             if (elements.modalClaimCode) {
@@ -665,13 +669,16 @@ document.addEventListener('DOMContentLoaded', () => {
             card.className = `prize-card tier-${prize.tier}`;
             
             const glyph = luckyWheel ? luckyWheel.getGlyphForIcon(prize.icon) : '💎';
+            const visualContent = prize.image 
+                ? `<img src="${prize.image}" alt="${prize.name}" class="prize-card-product-img" style="max-width: 90px; max-height: 90px; object-fit: contain; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.6)); transition: transform 0.3s ease;">`
+                : `<div class="prize-glyph-icon">${glyph}</div>`;
 
             card.innerHTML = `
                 <div class="prize-card-badge" style="border-color:${prize.accentColor}; color:${prize.accentColor};">
                     ${prize.badge || prize.category}
                 </div>
                 <div class="prize-visual-box" style="background: radial-gradient(circle, ${prize.glowColor} 0%, transparent 70%);">
-                    <div class="prize-glyph-icon">${glyph}</div>
+                    ${visualContent}
                 </div>
                 <div class="prize-card-content">
                     <div class="prize-value-tag">${prize.value} Value</div>

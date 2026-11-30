@@ -32,6 +32,20 @@ class LuckyWheel {
 
         this.dpr = Math.min(window.devicePixelRatio || 1, 2);
         this.initCanvasSize();
+
+        // Preload prize actual product images
+        this.prizeImages = {};
+        this.prizes.forEach(prize => {
+            if (prize.image) {
+                const img = new Image();
+                img.onload = () => {
+                    this.draw();
+                };
+                img.src = prize.image;
+                this.prizeImages[prize.id] = img;
+            }
+        });
+
         window.addEventListener('resize', () => {
             this.initCanvasSize();
             this.draw();
@@ -278,11 +292,33 @@ class LuckyWheel {
             ctx.fillStyle = prize.accentColor || '#FFE57F';
             ctx.fillText(prize.badge ? prize.badge.split('•')[0].trim() : '', r - 32, 18);
 
-            // Render Icon / Symbol
-            ctx.font = '18px sans-serif';
-            ctx.textAlign = 'center';
-            const iconGlyph = this.getGlyphForIcon(prize.icon);
-            ctx.fillText(iconGlyph, r - 120, 6);
+            // Render Actual Product Image (or fallback Icon)
+            const prizeImg = this.prizeImages && this.prizeImages[prize.id];
+            if (prizeImg && prizeImg.complete && prizeImg.naturalWidth > 0) {
+                ctx.save();
+                // Position radially in sweet spot between inner hub and text
+                const scaleRatio = r / 266;
+                const imgSize = Math.max(30, Math.min(46, Math.round(44 * scaleRatio)));
+                const imgDist = innerRadius + (r - 36 - innerRadius) * 0.36;
+
+                ctx.translate(imgDist, 0);
+                // Rotate by Math.PI / 2 so product image stands upright facing the outer rim
+                ctx.rotate(Math.PI / 2);
+
+                // Subtle shadow for 3D depth
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+                ctx.shadowBlur = 8;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 2;
+
+                ctx.drawImage(prizeImg, -imgSize / 2, -imgSize / 2, imgSize, imgSize);
+                ctx.restore();
+            } else {
+                ctx.font = '18px sans-serif';
+                ctx.textAlign = 'center';
+                const iconGlyph = this.getGlyphForIcon(prize.icon);
+                ctx.fillText(iconGlyph, r - 120, 6);
+            }
 
             ctx.restore();
         }
