@@ -1,0 +1,9 @@
+name = "rs-mobile-d1-api"
+main = "worker.js"
+compatibility_date = "2024-01-01"
+
+# Cloudflare D1 Database Binding
+[[d1_databases]]
+binding = "DB"
+database_name = "rs_mobile_draw"
+database_id = "YOUR_D1_DATABASE_ID"

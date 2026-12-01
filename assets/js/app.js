@@ -244,8 +244,11 @@ document.addEventListener('DOMContentLoaded', () => {
             onSpinComplete: (prize) => {
                 state.hasSpun = true;
                 state.lastPrizeWon = prize;
+                const claimCode = 'WIN-' + Math.floor(1000 + Math.random() * 9000) + '-' + (prize.tier || 'SEONI').toUpperCase();
+
                 if (state.participant && state.participant.mobile) {
                     markMobileSpun(state.participant.mobile, prize, state.participant.ticketId);
+                    saveLeadToDatabase(state.participant, prize, claimCode);
                 }
                 localStorage.setItem('aura_has_spun', 'true');
                 localStorage.setItem('aura_last_prize', JSON.stringify(prize));
@@ -264,9 +267,39 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 // Show Result Modal with Suspense
-                showResultModal(prize);
+                showResultModal(prize, claimCode);
             }
         });
+    }
+
+    // Helper to send lead to Cloudflare D1
+    function saveLeadToDatabase(participant, prize, claimCode) {
+        if (!participant || !prize) return;
+
+        const workerUrl = localStorage.getItem('rsm_worker_url') || (window.CAMPAIGN_CONFIG && window.CAMPAIGN_CONFIG.apiEndpoint) || '';
+        const payload = {
+            fullName: participant.fullName,
+            mobile: participant.mobile,
+            ticketId: participant.ticketId,
+            prizeWon: prize.name || prize.shortName,
+            prizeTier: prize.tier || 'reward',
+            claimCode: claimCode || 'WIN-RSM-SEONI'
+        };
+
+        if (workerUrl) {
+            try {
+                const endpoint = workerUrl.replace(/\/+$/, '') + '/api/lead';
+                fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).catch(err => {
+                    console.warn('Cloudflare D1 sync notice:', err);
+                });
+            } catch (e) {
+                console.warn('Network sync skipped:', e);
+            }
+        }
     }
 
     // 8. Update Participant Display Status on Load
@@ -496,7 +529,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 11. Result Modal Presentation
-    function showResultModal(prize) {
+    function showResultModal(prize, customClaimCode = null) {
         if (!elements.resultModal) return;
 
         const isWinner = prize.isWinner;
@@ -522,7 +555,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     elements.modalPrizeIcon.textContent = luckyWheel ? luckyWheel.getGlyphForIcon(prize.icon) : '🎁';
                 }
             }
-            const claimCode = 'WIN-' + Math.floor(1000 + Math.random() * 9000) + '-' + prize.tier.toUpperCase();
+            const claimCode = customClaimCode || ('WIN-' + Math.floor(1000 + Math.random() * 9000) + '-' + prize.tier.toUpperCase());
             if (elements.modalClaimCode) {
                 elements.modalClaimCode.textContent = claimCode;
             }

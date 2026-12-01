@@ -12,7 +12,9 @@ const CAMPAIGN_CONFIG = {
     // Allow participation only once per verified mobile number
     singleEntryPerUser: true,
     supportEmail: "support@rsmobileseoni.com",
-    hotline: "+91 RS Mobile Seoni"
+    hotline: "+91 RS Mobile Seoni",
+    // Optional Cloudflare D1 Worker API URL (can also be configured in /admin)
+    apiEndpoint: ""
 };
 
 const PRIZE_CONFIG = [
