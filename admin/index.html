@@ -729,7 +729,7 @@
         // Configuration
         const MASTER_PASSCODE = 'rsmobile@2026';
         const configEndpoint = typeof CAMPAIGN_CONFIG !== 'undefined' ? CAMPAIGN_CONFIG.apiEndpoint : '';
-        let d1WorkerUrl = localStorage.getItem('rsm_worker_url') || configEndpoint || '';
+        let d1WorkerUrl = configEndpoint || localStorage.getItem('rsm_worker_url') || '';
         let allLeads = [];
 
         // 1. Authentication Gate

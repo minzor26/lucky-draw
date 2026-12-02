@@ -279,7 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!participant || !prize) return;
 
         const configEndpoint = typeof CAMPAIGN_CONFIG !== 'undefined' ? CAMPAIGN_CONFIG.apiEndpoint : '';
-        const workerUrl = localStorage.getItem('rsm_worker_url') || configEndpoint || '';
+        const workerUrl = configEndpoint || localStorage.getItem('rsm_worker_url') || '';
         const payload = {
             fullName: participant.fullName,
             mobile: participant.mobile,
