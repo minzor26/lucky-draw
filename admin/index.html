@@ -724,10 +724,12 @@
         </section>
     </main>
 
+    <script src="../assets/js/prizes-config.js"></script>
     <script>
         // Configuration
         const MASTER_PASSCODE = 'rsmobile@2026';
-        let d1WorkerUrl = localStorage.getItem('rsm_worker_url') || '';
+        const configEndpoint = typeof CAMPAIGN_CONFIG !== 'undefined' ? CAMPAIGN_CONFIG.apiEndpoint : '';
+        let d1WorkerUrl = localStorage.getItem('rsm_worker_url') || configEndpoint || '';
         let allLeads = [];
 
         // 1. Authentication Gate
@@ -827,12 +829,12 @@
                 const item = spunMap[mob];
                 localList.push({
                     id: idCounter++,
-                    fullName: (participant && participant.mobile === mob) ? participant.fullName : 'Verified Participant',
+                    fullName: item.fullName || ((participant && participant.mobile === mob) ? participant.fullName : 'Verified Participant'),
                     mobile: mob,
                     ticketId: item.ticketId || ('#RSM-' + Math.floor(100000 + Math.random() * 900000)),
                     prizeWon: item.prize ? (item.prize.name || item.prize.shortName) : 'Reward Won',
                     prizeTier: item.prize ? item.prize.tier : 'reward',
-                    claimCode: 'WIN-' + Math.floor(1000 + Math.random() * 9000) + '-SEONI',
+                    claimCode: item.claimCode || ('WIN-' + Math.floor(1000 + Math.random() * 9000) + '-SEONI'),
                     createdAt: item.spunAt ? item.spunAt.replace('T', ' ').substring(0, 19) : 'Recently'
                 });
             });

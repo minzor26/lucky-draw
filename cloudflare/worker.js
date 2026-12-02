@@ -35,13 +35,19 @@ export default {
                 });
             };
 
-            // Health Check
-            if (path === '/' || path === '/api/health') {
+            // Health Check endpoint
+            if (path === '/api/health' || (path === '/' && !env.ASSETS)) {
                 return jsonResponse({
                     status: 'online',
                     service: 'RS Mobile Seoni Cloudflare D1 API',
+                    hasDatabase: !!env.DB,
                     time: new Date().toISOString()
                 });
+            }
+
+            // Serve static website & admin assets for non-API routes when ASSETS binding is present
+            if (!path.startsWith('/api/') && env.ASSETS) {
+                return env.ASSETS.fetch(request);
             }
 
             // Ensure D1 Binding Exists

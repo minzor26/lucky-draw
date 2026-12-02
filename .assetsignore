@@ -1,0 +1,9 @@
+.git
+.gitignore
+.vercel
+_backend_backup
+cloudflare
+wrangler.toml
+README.md
+.DS_Store
+Thumbs.db

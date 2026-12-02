@@ -1,0 +1,12 @@
+name = "lucky-draw"
+main = "cloudflare/worker.js"
+compatibility_date = "2024-09-23"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rs_mobile_draw"
+database_id = "fcc57477-f90e-4fff-9e9a-bcb6b1466392"

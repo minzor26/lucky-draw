@@ -13,12 +13,14 @@ document.addEventListener('DOMContentLoaded', () => {
             return {};
         }
     }
-    function markMobileSpun(mobile, prize, ticketId) {
+    function markMobileSpun(mobile, prize, ticketId, fullName, claimCode) {
         if (!mobile) return;
         const map = getSpunMobiles();
         map[mobile] = {
+            fullName: fullName || 'Verified Participant',
             prize: prize,
             ticketId: ticketId,
+            claimCode: claimCode || 'WIN-RSM-SEONI',
             spunAt: new Date().toISOString()
         };
         localStorage.setItem('aura_spun_mobiles', JSON.stringify(map));
@@ -247,7 +249,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const claimCode = 'WIN-' + Math.floor(1000 + Math.random() * 9000) + '-' + (prize.tier || 'SEONI').toUpperCase();
 
                 if (state.participant && state.participant.mobile) {
-                    markMobileSpun(state.participant.mobile, prize, state.participant.ticketId);
+                    markMobileSpun(state.participant.mobile, prize, state.participant.ticketId, state.participant.fullName, claimCode);
                     saveLeadToDatabase(state.participant, prize, claimCode);
                 }
                 localStorage.setItem('aura_has_spun', 'true');
@@ -276,7 +278,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function saveLeadToDatabase(participant, prize, claimCode) {
         if (!participant || !prize) return;
 
-        const workerUrl = localStorage.getItem('rsm_worker_url') || (window.CAMPAIGN_CONFIG && window.CAMPAIGN_CONFIG.apiEndpoint) || '';
+        const configEndpoint = typeof CAMPAIGN_CONFIG !== 'undefined' ? CAMPAIGN_CONFIG.apiEndpoint : '';
+        const workerUrl = localStorage.getItem('rsm_worker_url') || configEndpoint || '';
         const payload = {
             fullName: participant.fullName,
             mobile: participant.mobile,
@@ -292,6 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 fetch(endpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
+                    keepalive: true,
                     body: JSON.stringify(payload)
                 }).catch(err => {
                     console.warn('Cloudflare D1 sync notice:', err);

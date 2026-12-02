@@ -13,9 +13,10 @@ const CAMPAIGN_CONFIG = {
     singleEntryPerUser: true,
     supportEmail: "support@rsmobileseoni.com",
     hotline: "+91 RS Mobile Seoni",
-    // Optional Cloudflare D1 Worker API URL (can also be configured in /admin)
-    apiEndpoint: ""
+    // Cloudflare D1 Worker API URL (can also be overridden in /admin)
+    apiEndpoint: "https://lucky-draw.info-minzor.workers.dev"
 };
+window.CAMPAIGN_CONFIG = CAMPAIGN_CONFIG;
 
 const PRIZE_CONFIG = [
     {
