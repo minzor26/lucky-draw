@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS leads (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     full_name TEXT NOT NULL,
     mobile TEXT NOT NULL,
+    bill_no TEXT DEFAULT '',
     ticket_id TEXT NOT NULL,
     prize_won TEXT NOT NULL,
     prize_tier TEXT DEFAULT 'reward',

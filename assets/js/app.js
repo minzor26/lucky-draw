@@ -13,11 +13,12 @@ document.addEventListener('DOMContentLoaded', () => {
             return {};
         }
     }
-    function markMobileSpun(mobile, prize, ticketId, fullName, claimCode) {
+    function markMobileSpun(mobile, prize, ticketId, fullName, claimCode, billNo) {
         if (!mobile) return;
         const map = getSpunMobiles();
         map[mobile] = {
             fullName: fullName || 'Verified Participant',
+            billNo: billNo || '',
             prize: prize,
             ticketId: ticketId,
             claimCode: claimCode || 'WIN-RSM-SEONI',
@@ -67,6 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
         participationForm: document.getElementById('participationForm'),
         fullNameInput: document.getElementById('fullName'),
         mobileInput: document.getElementById('mobileNumber'),
+        billNoInput: document.getElementById('billNo'),
         submitBtn: document.getElementById('submitBtn'),
         formAlert: document.getElementById('formAlert'),
 
@@ -249,7 +251,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 const claimCode = 'WIN-' + Math.floor(1000 + Math.random() * 9000) + '-' + (prize.tier || 'SEONI').toUpperCase();
 
                 if (state.participant && state.participant.mobile) {
-                    markMobileSpun(state.participant.mobile, prize, state.participant.ticketId, state.participant.fullName, claimCode);
+                    markMobileSpun(
+                        state.participant.mobile,
+                        prize,
+                        state.participant.ticketId,
+                        state.participant.fullName,
+                        claimCode,
+                        state.participant.billNo
+                    );
                     saveLeadToDatabase(state.participant, prize, claimCode);
                 }
                 localStorage.setItem('aura_has_spun', 'true');
@@ -283,6 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const payload = {
             fullName: participant.fullName,
             mobile: participant.mobile,
+            billNo: participant.billNo || '',
             ticketId: participant.ticketId,
             prizeWon: prize.name || prize.shortName,
             prizeTier: prize.tier || 'reward',
@@ -381,6 +391,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Read Inputs
             const name = elements.fullNameInput.value.trim();
             const mobile = elements.mobileInput.value.trim();
+            const billNo = elements.billNoInput ? elements.billNoInput.value.trim() : '';
 
             // Reset field error styles
             clearInputErrors();
@@ -401,6 +412,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 hasError = true;
             }
 
+            // Bill No Validation
+            if (elements.billNoInput && !billNo) {
+                setInputError(elements.billNoInput, 'Please enter your Bill No.');
+                hasError = true;
+            }
+
             if (hasError) {
                 return;
             }
@@ -414,6 +431,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const participantData = {
                 fullName: name,
                 mobile: cleanMobile,
+                billNo: billNo,
                 ticketId: ticketId,
                 registeredAt: (spunData && spunData.spunAt) || new Date().toISOString()
             };

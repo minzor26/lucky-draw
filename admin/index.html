@@ -72,6 +72,7 @@
             display: flex;
             align-items: center;
             gap: 0.8rem;
+            flex-wrap: wrap;
         }
 
         .brand-badge {
@@ -138,6 +139,7 @@
             display: flex;
             align-items: center;
             gap: 0.75rem;
+            flex-wrap: wrap;
         }
 
         .btn {
@@ -680,7 +682,7 @@
             <div class="table-toolbar">
                 <div class="search-box">
                     <span class="search-icon">🔍</span>
-                    <input type="text" id="searchInput" class="search-input" placeholder="Search by customer name, mobile, ticket ID, or prize...">
+                    <input type="text" id="searchInput" class="search-input" placeholder="Search by customer name, mobile, bill no, ticket ID, or prize...">
                 </div>
 
                 <div class="filter-group">
@@ -706,6 +708,7 @@
                             <th>Ticket ID</th>
                             <th>Customer Name</th>
                             <th>Mobile Number</th>
+                            <th>Bill No</th>
                             <th>Won Prize</th>
                             <th>Claim Code</th>
                             <th>Spin Date &amp; Time</th>
@@ -714,7 +717,7 @@
                     </thead>
                     <tbody id="leadsTableBody">
                         <tr>
-                            <td colspan="7" class="empty-leads-notice">
+                            <td colspan="8" class="empty-leads-notice">
                                 Loading leads...
                             </td>
                         </tr>
@@ -831,6 +834,7 @@
                     id: idCounter++,
                     fullName: item.fullName || ((participant && participant.mobile === mob) ? participant.fullName : 'Verified Participant'),
                     mobile: mob,
+                    billNo: item.billNo || ((participant && participant.mobile === mob) ? participant.billNo : '-'),
                     ticketId: item.ticketId || ('#RSM-' + Math.floor(100000 + Math.random() * 900000)),
                     prizeWon: item.prize ? (item.prize.name || item.prize.shortName) : 'Reward Won',
                     prizeTier: item.prize ? item.prize.tier : 'reward',
@@ -845,6 +849,7 @@
                     id: 1,
                     fullName: participant.fullName,
                     mobile: participant.mobile,
+                    billNo: participant.billNo || '-',
                     ticketId: participant.ticketId,
                     prizeWon: lastPrize ? lastPrize.name : 'Samsung Earphones / Prize',
                     prizeTier: lastPrize ? lastPrize.tier : 'reward',
@@ -877,7 +882,7 @@
             if (!leads || leads.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="7" class="empty-leads-notice">
+                        <td colspan="8" class="empty-leads-notice">
                             No leads recorded yet. As participants spin the wheel, their leads will appear here in real time!
                         </td>
                     </tr>
@@ -887,7 +892,7 @@
 
             tbody.innerHTML = leads.map(l => {
                 const tier = l.prizeTier || 'reward';
-                const waMessage = encodeURIComponent(`Hello ${l.fullName || 'Customer'}! Congratulations from RS Mobile Seoni. You have won: "${l.prizeWon}". Your claim ticket is ${l.ticketId || ''} (Voucher Code: ${l.claimCode || ''}). Please visit our shop to collect your prize!`);
+                const waMessage = encodeURIComponent(`Hello ${l.fullName || 'Customer'}! Congratulations from RS Mobile Seoni. You have won: "${l.prizeWon}". Your claim ticket is ${l.ticketId || ''} (Bill No: ${l.billNo || '-'}, Voucher Code: ${l.claimCode || ''}). Please visit our shop to collect your prize!`);
                 const waLink = `https://wa.me/91${l.mobile}?text=${waMessage}`;
 
                 return `
@@ -899,6 +904,7 @@
                                 📱 ${l.mobile || '-'}
                             </span>
                         </td>
+                        <td><span class="ticket-badge">${escapeHtml(l.billNo || '-')}</span></td>
                         <td>
                             <span class="prize-badge tier-${tier}">🎁 ${escapeHtml(l.prizeWon || 'Assured Gift')}</span>
                         </td>
@@ -937,6 +943,7 @@
                 const matchQuery = !q ||
                     (l.fullName && l.fullName.toLowerCase().includes(q)) ||
                     (l.mobile && l.mobile.includes(q)) ||
+                    (l.billNo && l.billNo.toLowerCase().includes(q)) ||
                     (l.ticketId && l.ticketId.toLowerCase().includes(q)) ||
                     (l.prizeWon && l.prizeWon.toLowerCase().includes(q)) ||
                     (l.claimCode && l.claimCode.toLowerCase().includes(q));
@@ -970,13 +977,14 @@
                 return;
             }
 
-            let csv = '\uFEFFTicket ID,Customer Name,Mobile Number,Won Prize,Prize Tier,Claim Code,Date & Time\n';
+            let csv = '\uFEFFTicket ID,Customer Name,Mobile Number,Bill No,Won Prize,Prize Tier,Claim Code,Date & Time\n';
             allLeads.forEach(l => {
                 const clean = (val) => `"${String(val || '').replace(/"/g, '""')}"`;
                 csv += [
                     clean(l.ticketId || ('#RSM-' + l.id)),
                     clean(l.fullName),
                     clean(l.mobile),
+                    clean(l.billNo || '-'),
                     clean(l.prizeWon),
                     clean(l.prizeTier || 'reward'),
                     clean(l.claimCode),

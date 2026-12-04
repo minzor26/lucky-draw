@@ -32,7 +32,7 @@ const PRIZE_CONFIG = [
         glowColor: "rgba(255, 184, 0, 0.45)",
         gradient: "linear-gradient(135deg, #FFB800 0%, #FF8A00 50%, #E52E71 100%)",
         icon: "trophy",
-        image: "assets/images/prizes/prize_jio_phone.png",
+        image: "assets/images/prizes/prize_iphone_16.png",
         isWinner: true,
         weight: 3,
         congratulationText: "You have won the ultimate Grand Prize: iPhone 16 Pro Max!"
@@ -50,7 +50,7 @@ const PRIZE_CONFIG = [
         glowColor: "rgba(0, 242, 254, 0.45)",
         gradient: "linear-gradient(135deg, #00F2FE 0%, #4FACFE 100%)",
         icon: "headphones",
-        image: "assets/images/prizes/prize_samsung_earphones.png",
+        image: "assets/images/prizes/prize_anc_headphones.png",
         isWinner: true,
         weight: 8,
         congratulationText: "Enjoy crystal-clear sound with your new Wireless ANC Studio Headphones!"
@@ -68,7 +68,7 @@ const PRIZE_CONFIG = [
         glowColor: "rgba(181, 55, 242, 0.45)",
         gradient: "linear-gradient(135deg, #B537F2 0%, #7928CA 100%)",
         icon: "watch",
-        image: "assets/images/prizes/prize_noise_watch.png",
+        image: "assets/images/prizes/prize_smart_watch.png",
         isWinner: true,
         weight: 12,
         congratulationText: "Track your health and style with your new AMOLED Smart Fitness Watch!"
@@ -86,7 +86,7 @@ const PRIZE_CONFIG = [
         glowColor: "rgba(0, 245, 160, 0.45)",
         gradient: "linear-gradient(135deg, #00F5A0 0%, #00CEC9 100%)",
         icon: "speaker",
-        image: "assets/images/prizes/prize_metal_stand_angle.png",
+        image: "assets/images/prizes/prize_bt_speaker.png",
         isWinner: true,
         weight: 15,
         congratulationText: "You have won a high-powered Portable Bluetooth Party Speaker!"
@@ -104,7 +104,7 @@ const PRIZE_CONFIG = [
         glowColor: "rgba(255, 165, 2, 0.45)",
         gradient: "linear-gradient(135deg, #FFA502 0%, #FF7F50 100%)",
         icon: "powerbank",
-        image: "assets/images/prizes/prize_powerbank.png",
+        image: "assets/images/prizes/prize_power_bank.png",
         isWinner: true,
         weight: 18,
         congratulationText: "Never run out of battery with your new 20,000mAh Fast Power Bank!"
@@ -122,7 +122,7 @@ const PRIZE_CONFIG = [
         glowColor: "rgba(255, 118, 117, 0.45)",
         gradient: "linear-gradient(135deg, #FF7675 0%, #D63031 100%)",
         icon: "earphones",
-        image: "assets/images/prizes/prize_samsung_earphones.png",
+        image: "assets/images/prizes/prize_earphones.png",
         isWinner: true,
         weight: 22,
         congratulationText: "You have won a brand-new pair of High-Bass Stereo Earphones!"
@@ -140,7 +140,7 @@ const PRIZE_CONFIG = [
         glowColor: "rgba(232, 67, 147, 0.45)",
         gradient: "linear-gradient(135deg, #FD79A8 0%, #E84393 100%)",
         icon: "case",
-        image: "assets/images/prizes/prize_metal_stand_front.png",
+        image: "assets/images/prizes/prize_phone_cover.png",
         isWinner: true,
         weight: 24,
         congratulationText: "You have won an exclusive Designer Shockproof Phone Cover!"

@@ -6,6 +6,23 @@
  * Variable name: DB
  */
 
+// Track per-isolate whether bill_no schema migration has been verified
+let schemaChecked = false;
+
+async function ensureLeadsSchema(db) {
+    if (schemaChecked) return;
+    try {
+        const cols = await db.prepare('PRAGMA table_info(leads)').all();
+        const hasBillNo = (cols.results || []).some(c => c.name === 'bill_no');
+        if (!hasBillNo) {
+            await db.prepare("ALTER TABLE leads ADD COLUMN bill_no TEXT DEFAULT ''").run();
+        }
+        schemaChecked = true;
+    } catch (e) {
+        console.warn('Schema check notice:', e);
+    }
+}
+
 export default {
     async fetch(request, env, ctx) {
         // 1. Handle CORS Preflight
@@ -62,9 +79,11 @@ export default {
             // 1. POST /api/lead - Save a new spin lead
             // ----------------------------------------------------------------
             if (path === '/api/lead' && request.method === 'POST') {
+                await ensureLeadsSchema(env.DB);
                 const body = await request.json();
                 const fullName = (body.fullName || '').trim();
                 const mobile = (body.mobile || '').replace(/[^0-9]/g, '');
+                const billNo = (body.billNo || '').trim();
                 const ticketId = (body.ticketId || '').trim();
                 const prizeWon = (body.prizeWon || 'Assured Gift').trim();
                 const prizeTier = (body.prizeTier || 'reward').trim();
@@ -93,12 +112,12 @@ export default {
 
                 // Insert into D1
                 const query = `
-                    INSERT INTO leads (full_name, mobile, ticket_id, prize_won, prize_tier, claim_code, ip_address, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now', '+5 hours', '+30 minutes'))
+                    INSERT INTO leads (full_name, mobile, bill_no, ticket_id, prize_won, prize_tier, claim_code, ip_address, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+5 hours', '+30 minutes'))
                 `;
 
                 const result = await env.DB.prepare(query)
-                    .bind(fullName, mobile, ticketId, prizeWon, prizeTier, claimCode, clientIp)
+                    .bind(fullName, mobile, billNo, ticketId, prizeWon, prizeTier, claimCode, clientIp)
                     .run();
 
                 return jsonResponse({
@@ -112,11 +131,13 @@ export default {
             // 2. GET /api/leads - Fetch all recorded leads for Admin Panel
             // ----------------------------------------------------------------
             if (path === '/api/leads' && request.method === 'GET') {
+                await ensureLeadsSchema(env.DB);
                 const { results } = await env.DB.prepare(`
                     SELECT 
                         id, 
                         full_name AS fullName, 
                         mobile, 
+                        bill_no AS billNo,
                         ticket_id AS ticketId, 
                         prize_won AS prizeWon, 
                         prize_tier AS prizeTier, 

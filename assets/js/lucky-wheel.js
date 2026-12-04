@@ -57,7 +57,8 @@ class LuckyWheel {
 
     initCanvasSize() {
         const rect = this.canvas.getBoundingClientRect();
-        const size = Math.min(rect.width || 560, window.innerWidth > 768 ? 560 : Math.min(window.innerWidth - 40, 420));
+        const maxMobile = Math.max(260, Math.min(window.innerWidth - 32, 420));
+        const size = Math.min(rect.width || 560, window.innerWidth > 768 ? 560 : maxMobile);
         this.canvas.width = size * this.dpr;
         this.canvas.height = size * this.dpr;
         this.ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -217,7 +218,8 @@ class LuckyWheel {
         ctx.save();
         ctx.rotate(this.currentAngle);
 
-        const innerRadius = 78; // Center hub radius
+        const scaleRatio = r / 266;
+        const innerRadius = Math.round(74 * scaleRatio); // Scaled center hub radius
 
         for (let i = 0; i < this.numSegments; i++) {
             const startAng = i * this.segmentAngle;
@@ -276,37 +278,50 @@ class LuckyWheel {
             ctx.save();
             ctx.rotate(startAng + this.segmentAngle / 2);
 
+            const titleFontPx = Math.max(9, Math.round(12 * scaleRatio));
+            const badgeFontPx = Math.max(7, Math.round(9 * scaleRatio));
+            const textRight = r - Math.round(24 * scaleRatio);
+
             // Prize Name
             ctx.fillStyle = '#FFFFFF';
-            ctx.font = 'bold 12px "Plus Jakarta Sans", sans-serif';
+            ctx.font = `bold ${titleFontPx}px "Plus Jakarta Sans", sans-serif`;
             ctx.textAlign = 'right';
-            ctx.shadowColor = 'rgba(0,0,0,0.8)';
+            ctx.shadowColor = 'rgba(0,0,0,0.85)';
             ctx.shadowBlur = 4;
             
             // Format short title
             const label = prize.shortName || prize.name;
-            ctx.fillText(label, r - 32, 4);
+            ctx.fillText(label, textRight, Math.round(3 * scaleRatio));
 
             // Prize Category / Badge
-            ctx.font = '600 9px "Plus Jakarta Sans", sans-serif';
+            ctx.font = `600 ${badgeFontPx}px "Plus Jakarta Sans", sans-serif`;
             ctx.fillStyle = prize.accentColor || '#FFE57F';
-            ctx.fillText(prize.badge ? prize.badge.split('•')[0].trim() : '', r - 32, 18);
+            ctx.fillText(prize.badge ? prize.badge.split('•')[0].trim() : '', textRight, Math.round(16 * scaleRatio));
 
             // Render Actual Product Image (or fallback Icon)
             const prizeImg = this.prizeImages && this.prizeImages[prize.id];
             if (prizeImg && prizeImg.complete && prizeImg.naturalWidth > 0) {
                 ctx.save();
-                // Position radially in sweet spot between inner hub and text
-                const scaleRatio = r / 266;
-                const imgSize = Math.max(30, Math.min(46, Math.round(44 * scaleRatio)));
-                const imgDist = innerRadius + (r - 36 - innerRadius) * 0.36;
+                // Position radially in sweet spot between inner hub and label text
+                const imgSize = Math.max(26, Math.min(50, Math.round(48 * scaleRatio)));
+                const imgDist = innerRadius + (r - Math.round(28 * scaleRatio) - innerRadius) * 0.30;
 
                 ctx.translate(imgDist, 0);
                 // Rotate by Math.PI / 2 so product image stands upright facing the outer rim
                 ctx.rotate(Math.PI / 2);
 
+                // Subtle studio spotlight halo behind product
+                const haloR = imgSize * 0.65;
+                const halo = ctx.createRadialGradient(0, 0, haloR * 0.1, 0, 0, haloR);
+                halo.addColorStop(0, prize.glowColor || 'rgba(255, 255, 255, 0.25)');
+                halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = halo;
+                ctx.beginPath();
+                ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+                ctx.fill();
+
                 // Subtle shadow for 3D depth
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
                 ctx.shadowBlur = 8;
                 ctx.shadowOffsetX = 0;
                 ctx.shadowOffsetY = 2;
@@ -314,10 +329,10 @@ class LuckyWheel {
                 ctx.drawImage(prizeImg, -imgSize / 2, -imgSize / 2, imgSize, imgSize);
                 ctx.restore();
             } else {
-                ctx.font = '18px sans-serif';
+                ctx.font = `${Math.round(18 * scaleRatio)}px sans-serif`;
                 ctx.textAlign = 'center';
                 const iconGlyph = this.getGlyphForIcon(prize.icon);
-                ctx.fillText(iconGlyph, r - 120, 6);
+                ctx.fillText(iconGlyph, r - Math.round(120 * scaleRatio), 6);
             }
 
             ctx.restore();

@@ -482,9 +482,22 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .centerpiece-icon {
-    font-size: 4rem;
-    margin-bottom: 0.5rem;
-    filter: drop-shadow(0 0 20px var(--gold-glow));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.9rem;
+}
+
+.centerpiece-product-img {
+    width: 150px;
+    height: 150px;
+    object-fit: contain;
+    filter: drop-shadow(0 12px 28px rgba(255, 184, 0, 0.38));
+    transition: transform 0.35s ease;
+}
+
+.floating-centerpiece:hover .centerpiece-product-img {
+    transform: scale(1.06) translateY(-4px);
 }
 
 .centerpiece-title {
@@ -2078,8 +2091,21 @@ h1, h2, h3, h4, h5, h6 {
         justify-content: center;
     }
     .hero-visual-stage {
-        min-height: 380px;
-        margin-top: 2rem;
+        min-height: 320px;
+        margin-top: 1.5rem;
+        overflow: hidden;
+    }
+    .visual-ambient-ring {
+        width: min(360px, 85vw);
+        height: min(360px, 85vw);
+    }
+    .visual-orbit-ring {
+        width: min(320px, 78vw);
+        height: min(320px, 78vw);
+    }
+    .centerpiece-product-img {
+        width: 120px;
+        height: 120px;
     }
     .satellite-card {
         display: none; /* Hide floating chips on small mobile to prevent overlap */
@@ -2087,14 +2113,19 @@ h1, h2, h3, h4, h5, h6 {
     .countdown-box {
         flex-direction: column;
         text-align: center;
-        padding: 2rem 1.5rem;
+        padding: 2rem 1.25rem;
+    }
+    .countdown-timer-grid {
+        gap: 0.6rem;
+        justify-content: center;
+        flex-wrap: nowrap;
     }
     .timer-card {
-        width: 65px;
-        height: 65px;
+        width: 62px;
+        height: 62px;
     }
     .timer-number {
-        font-size: 1.6rem;
+        font-size: 1.45rem;
     }
     .steps-grid, .prizes-grid, .winners-grid {
         grid-template-columns: 1fr;
@@ -2104,25 +2135,29 @@ h1, h2, h3, h4, h5, h6 {
         gap: 0;
     }
     .form-card {
-        padding: 2rem 1.5rem;
+        padding: 2rem 1.25rem;
     }
     .wheel-chassis-container {
-        width: 100%;
-        height: auto;
-        min-height: 380px;
+        width: min(420px, calc(100vw - 32px));
+        height: min(420px, calc(100vw - 32px));
+        min-height: unset;
+    }
+    .wheel-ambient-glow {
+        width: 90%;
+        height: 90%;
     }
     #luckyWheelCanvas {
-        width: 360px;
-        height: 360px;
+        width: 100%;
+        height: 100%;
     }
     .center-draw-hub {
-        width: 105px;
-        height: 105px;
+        width: 24%;
+        height: 24%;
     }
     .btn-draw-now {
-        width: 90px;
-        height: 90px;
-        font-size: 0.9rem;
+        width: 100%;
+        height: 100%;
+        font-size: 0.85rem;
     }
     .highlight-grid {
         grid-template-columns: 1fr;
@@ -2134,5 +2169,54 @@ h1, h2, h3, h4, h5, h6 {
     .footer-grid {
         grid-template-columns: 1fr;
         gap: 2rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .hero-title {
+        font-size: 2.35rem;
+    }
+    .floating-centerpiece {
+        padding: 1.6rem 1.8rem;
+    }
+    .centerpiece-product-img {
+        width: 105px;
+        height: 105px;
+    }
+    .timer-card {
+        width: 54px;
+        height: 54px;
+    }
+    .timer-number {
+        font-size: 1.25rem;
+    }
+    .timer-separator {
+        font-size: 1.25rem;
+    }
+    .btn-draw-now {
+        font-size: 0.72rem;
+        border-width: 2px;
+    }
+    .btn-draw-now .hub-subtext {
+        font-size: 0.5rem;
+    }
+    .prize-visual-box {
+        height: 130px;
+    }
+    .modal-dialog {
+        padding: 2rem 1.25rem;
+        margin: 0 0.75rem;
+        max-height: 92vh;
+        overflow-y: auto;
+    }
+    .winner-badge-header {
+        font-size: 1.45rem;
+    }
+    .modal-prize-title {
+        font-size: 1.35rem;
+    }
+    .claim-code-preview {
+        flex-direction: column;
+        gap: 0.35rem;
     }
 }
