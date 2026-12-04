@@ -274,67 +274,79 @@ class LuckyWheel {
             ctx.strokeStyle = prize.accentColor || '#00F2FE';
             ctx.stroke();
 
-            // Segment Content (Text, Badge, Icon)
+            // Segment Content (Stacked Tangentially: Title at outer rim, Bright Product Showcase in center)
             ctx.save();
             ctx.rotate(startAng + this.segmentAngle / 2);
+            ctx.rotate(Math.PI / 2); // -Y points radially outward; 12 o'clock slice is completely upright
 
-            const titleFontPx = Math.max(9, Math.round(12 * scaleRatio));
-            const badgeFontPx = Math.max(7, Math.round(9 * scaleRatio));
-            const textRight = r - Math.round(24 * scaleRatio);
+            const titleFontPx = Math.max(9, Math.round(12.5 * scaleRatio));
+            const badgeFontPx = Math.max(7, Math.round(9.5 * scaleRatio));
+            const titleY = -(r - Math.round(28 * scaleRatio));
+            const badgeY = -(r - Math.round(43 * scaleRatio));
+            const maxTextWidth = Math.abs(titleY) * 0.72;
 
-            // Prize Name
+            // Prize Name (Outer Arc - upright & never obscured)
             ctx.fillStyle = '#FFFFFF';
-            ctx.font = `bold ${titleFontPx}px "Plus Jakarta Sans", sans-serif`;
-            ctx.textAlign = 'right';
-            ctx.shadowColor = 'rgba(0,0,0,0.85)';
+            ctx.font = `800 ${titleFontPx}px "Plus Jakarta Sans", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
             ctx.shadowBlur = 4;
-            
-            // Format short title
+
             const label = prize.shortName || prize.name;
-            ctx.fillText(label, textRight, Math.round(3 * scaleRatio));
+            ctx.fillText(label, 0, titleY, maxTextWidth);
 
-            // Prize Category / Badge
-            ctx.font = `600 ${badgeFontPx}px "Plus Jakarta Sans", sans-serif`;
+            // Prize Category / Tier Badge
+            ctx.font = `700 ${badgeFontPx}px "Plus Jakarta Sans", sans-serif`;
             ctx.fillStyle = prize.accentColor || '#FFE57F';
-            ctx.fillText(prize.badge ? prize.badge.split('•')[0].trim() : '', textRight, Math.round(16 * scaleRatio));
-
-            // Render Actual Product Image (or fallback Icon)
-            const prizeImg = this.prizeImages && this.prizeImages[prize.id];
-            if (prizeImg && prizeImg.complete && prizeImg.naturalWidth > 0) {
-                ctx.save();
-                // Position radially in sweet spot between inner hub and label text
-                const imgSize = Math.max(26, Math.min(50, Math.round(48 * scaleRatio)));
-                const imgDist = innerRadius + (r - Math.round(28 * scaleRatio) - innerRadius) * 0.30;
-
-                ctx.translate(imgDist, 0);
-                // Rotate by Math.PI / 2 so product image stands upright facing the outer rim
-                ctx.rotate(Math.PI / 2);
-
-                // Subtle studio spotlight halo behind product
-                const haloR = imgSize * 0.65;
-                const halo = ctx.createRadialGradient(0, 0, haloR * 0.1, 0, 0, haloR);
-                halo.addColorStop(0, prize.glowColor || 'rgba(255, 255, 255, 0.25)');
-                halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-                ctx.fillStyle = halo;
-                ctx.beginPath();
-                ctx.arc(0, 0, haloR, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Subtle shadow for 3D depth
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
-                ctx.shadowBlur = 8;
-                ctx.shadowOffsetX = 0;
-                ctx.shadowOffsetY = 2;
-
-                ctx.drawImage(prizeImg, -imgSize / 2, -imgSize / 2, imgSize, imgSize);
-                ctx.restore();
-            } else {
-                ctx.font = `${Math.round(18 * scaleRatio)}px sans-serif`;
-                ctx.textAlign = 'center';
-                const iconGlyph = this.getGlyphForIcon(prize.icon);
-                ctx.fillText(iconGlyph, r - Math.round(120 * scaleRatio), 6);
+            const badgeLabel = prize.badge ? prize.badge.split('•')[0].trim() : '';
+            if (badgeLabel) {
+                ctx.fillText(badgeLabel, 0, badgeY, maxTextWidth * 0.9);
             }
 
+            // Product Showcase Circle & Crisp Studio Product Image
+            const imgDist = Math.round(r * 0.54);
+            const discRadius = Math.max(20, Math.round(37 * scaleRatio));
+            const imgSize = Math.round(discRadius * 1.56);
+            const prizeImg = this.prizeImages && this.prizeImages[prize.id];
+
+            ctx.save();
+            ctx.translate(0, -imgDist);
+
+            // Outer Neon Rim Glow around Showcase Disc
+            ctx.shadowColor = prize.accentColor || 'rgba(0, 242, 254, 0.6)';
+            ctx.shadowBlur = Math.round(10 * scaleRatio);
+
+            // Bright Pearl Spotlight Disc so dark electronics pop with high contrast
+            const discGrad = ctx.createRadialGradient(0, -discRadius * 0.2, discRadius * 0.1, 0, 0, discRadius);
+            discGrad.addColorStop(0, '#FFFFFF');
+            discGrad.addColorStop(0.75, '#F1F5F9');
+            discGrad.addColorStop(1, '#CBD5E1');
+            ctx.beginPath();
+            ctx.arc(0, 0, discRadius, 0, Math.PI * 2);
+            ctx.fillStyle = discGrad;
+            ctx.fill();
+
+            ctx.lineWidth = Math.max(1.5, 2.2 * scaleRatio);
+            ctx.strokeStyle = prize.accentColor || '#00F2FE';
+            ctx.stroke();
+
+            // Draw Product inside circular clip (no overflow)
+            ctx.shadowBlur = 0;
+            ctx.beginPath();
+            ctx.arc(0, 0, discRadius - 2, 0, Math.PI * 2);
+            ctx.clip();
+
+            if (prizeImg && prizeImg.complete && prizeImg.naturalWidth > 0) {
+                ctx.drawImage(prizeImg, -imgSize / 2, -imgSize / 2, imgSize, imgSize);
+            } else {
+                ctx.font = `${Math.round(22 * scaleRatio)}px sans-serif`;
+                ctx.fillStyle = '#0F172A';
+                const iconGlyph = this.getGlyphForIcon(prize.icon);
+                ctx.fillText(iconGlyph, 0, 2);
+            }
+
+            ctx.restore();
             ctx.restore();
         }
 

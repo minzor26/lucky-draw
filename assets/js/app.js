@@ -572,7 +572,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (elements.modalPrizeIcon) {
                 if (prize.image) {
-                    elements.modalPrizeIcon.innerHTML = `<img src="${prize.image}" alt="${prize.name}" style="max-width: 90px; max-height: 90px; object-fit: contain; filter: drop-shadow(0 8px 20px rgba(0,0,0,0.7)); border-radius: 8px;">`;
+                    elements.modalPrizeIcon.innerHTML = `<img src="${prize.image}" alt="${prize.name}" style="width: 94px; height: 94px; object-fit: contain; padding: 8px; border-radius: 50%; background: radial-gradient(circle, #ffffff 0%, #e2e8f0 85%); filter: drop-shadow(0 8px 20px rgba(0,0,0,0.45));">`;
                 } else {
                     elements.modalPrizeIcon.textContent = luckyWheel ? luckyWheel.getGlyphForIcon(prize.icon) : '🎁';
                 }
@@ -725,7 +725,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             const glyph = luckyWheel ? luckyWheel.getGlyphForIcon(prize.icon) : '💎';
             const visualContent = prize.image 
-                ? `<img src="${prize.image}" alt="${prize.name}" class="prize-card-product-img" style="max-width: 90px; max-height: 90px; object-fit: contain; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.6)); transition: transform 0.3s ease;">`
+                ? `<div class="prize-product-disc" style="width: 118px; height: 118px; border-radius: 50%; background: radial-gradient(circle, #ffffff 0%, #f1f5f9 75%, #cbd5e1 100%); border: 2px solid ${prize.accentColor}; box-shadow: 0 0 24px ${prize.glowColor}; display: flex; align-items: center; justify-content: center; padding: 12px;"><img src="${prize.image}" alt="${prize.name}" class="prize-card-product-img" style="width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.3)); transition: transform 0.3s ease;"></div>`
                 : `<div class="prize-glyph-icon">${glyph}</div>`;
 
             card.innerHTML = `
