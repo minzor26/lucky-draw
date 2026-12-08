@@ -5,6 +5,18 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+    function normalizeMobile(raw) {
+        let digits = String(raw || '').replace(/[^0-9]/g, '');
+        if (digits.length === 12 && digits.startsWith('91')) {
+            digits = digits.slice(2);
+        } else if (digits.length === 11 && digits.startsWith('0')) {
+            digits = digits.slice(1);
+        } else if (digits.length > 10) {
+            digits = digits.slice(-10);
+        }
+        return digits;
+    }
+
     // Helper to track spins per mobile number
     function getSpunMobiles() {
         try {
@@ -45,7 +57,10 @@ document.addEventListener('DOMContentLoaded', () => {
         hasSpun: !!participantSpunData,
         lastPrizeWon: participantSpunData ? participantSpunData.prize : JSON.parse(localStorage.getItem('aura_last_prize') || 'null'),
         isCampaignClosed: false,
-        forcedPrizeId: null // Used by test controls
+        forcedPrizeId: null,
+        serverClaimCode: null,
+        alreadySavedOnServer: false,
+        isRequestingSpin: false
     };
 
     // 2. DOM Elements
@@ -248,7 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
             onSpinComplete: (prize) => {
                 state.hasSpun = true;
                 state.lastPrizeWon = prize;
-                const claimCode = 'WIN-' + Math.floor(1000 + Math.random() * 9000) + '-' + (prize.tier || 'SEONI').toUpperCase();
+                const claimCode = state.serverClaimCode || ('WIN-' + Math.floor(1000 + Math.random() * 9000) + '-' + (prize.tier || 'SEONI').toUpperCase());
 
                 if (state.participant && state.participant.mobile) {
                     markMobileSpun(
@@ -259,8 +274,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         claimCode,
                         state.participant.billNo
                     );
-                    saveLeadToDatabase(state.participant, prize, claimCode);
+                    if (!state.alreadySavedOnServer) {
+                        saveLeadToDatabase(state.participant, prize, claimCode);
+                    }
                 }
+                state.serverClaimCode = null;
+                state.alreadySavedOnServer = false;
                 localStorage.setItem('aura_has_spun', 'true');
                 localStorage.setItem('aura_last_prize', JSON.stringify(prize));
 
@@ -405,9 +424,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 hasError = true;
             }
 
-            // Mobile Validation (10 digits)
-            const cleanMobile = mobile.replace(/[^0-9]/g, '');
-            if (!cleanMobile || cleanMobile.length < 10) {
+            // Mobile Validation (10 digits, handles +91 and leading 0)
+            const cleanMobile = normalizeMobile(mobile);
+            if (!cleanMobile || cleanMobile.length !== 10) {
                 setInputError(elements.mobileInput, 'Please enter a valid 10-digit mobile number.');
                 hasError = true;
             }
@@ -508,11 +527,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 10. Center DRAW NOW Button Handler
     if (elements.drawNowBtn) {
-        elements.drawNowBtn.addEventListener('click', () => {
+        elements.drawNowBtn.addEventListener('click', async () => {
             if (window.soundEngine) window.soundEngine.playClick();
 
             if (state.isCampaignClosed) {
                 alert("The campaign has ended. Thank you for your participation!");
+                return;
+            }
+
+            if (state.isRequestingSpin || (luckyWheel && luckyWheel.isSpinning)) {
                 return;
             }
 
@@ -542,10 +565,68 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            // Resolve authoritative spin outcome from backend Cloudflare Worker
+            const configEndpoint = typeof CAMPAIGN_CONFIG !== 'undefined' ? CAMPAIGN_CONFIG.apiEndpoint : '';
+            const workerUrl = configEndpoint || localStorage.getItem('rsm_worker_url') || '';
+            let targetPrizeId = state.forcedPrizeId || null;
+            state.forcedPrizeId = null;
+            state.serverClaimCode = null;
+            state.alreadySavedOnServer = false;
+
+            if (workerUrl) {
+                state.isRequestingSpin = true;
+                elements.drawNowBtn.disabled = true;
+                if (elements.drawHubStatus) {
+                    elements.drawHubStatus.textContent = 'VERIFYING...';
+                }
+
+                try {
+                    const endpoint = workerUrl.replace(/\/+$/, '') + '/api/spin';
+                    const res = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            fullName: state.participant.fullName,
+                            mobile: state.participant.mobile,
+                            billNo: state.participant.billNo || '',
+                            ticketId: state.participant.ticketId
+                        })
+                    });
+                    const data = await res.json();
+
+                    if (data && data.success) {
+                        if (data.alreadySpun) {
+                            const wonPrize = PRIZE_CONFIG.find(p => p.id === data.prizeId) || PRIZE_CONFIG.find(p => p.name === data.prizeWon) || PRIZE_CONFIG[1];
+                            state.hasSpun = true;
+                            state.lastPrizeWon = wonPrize;
+                            markMobileSpun(
+                                state.participant.mobile,
+                                wonPrize,
+                                data.ticketId || state.participant.ticketId,
+                                state.participant.fullName,
+                                data.claimCode,
+                                state.participant.billNo
+                            );
+                            updateParticipantStatusUI();
+                            showResultModal(wonPrize, data.claimCode);
+                            state.isRequestingSpin = false;
+                            return;
+                        }
+
+                        targetPrizeId = data.prizeId;
+                        state.serverClaimCode = data.claimCode || null;
+                        state.alreadySavedOnServer = true;
+                    }
+                } catch (err) {
+                    console.warn('Backend spin resolution fallback to non-grand local draw:', err);
+                } finally {
+                    state.isRequestingSpin = false;
+                }
+            }
+
             // Start Wheel Spin
             if (luckyWheel) {
-                luckyWheel.spin(state.forcedPrizeId);
-                state.forcedPrizeId = null; // Reset forced state after use
+                luckyWheel.spin(targetPrizeId);
             }
         });
     }
@@ -639,6 +720,8 @@ document.addEventListener('DOMContentLoaded', () => {
             state.participant = null;
             state.hasSpun = false;
             state.lastPrizeWon = null;
+            state.serverClaimCode = null;
+            state.alreadySavedOnServer = false;
             localStorage.removeItem('aura_participant');
 
             if (elements.participationForm) {

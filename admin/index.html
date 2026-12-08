@@ -547,10 +547,180 @@
             margin-top: 1.5rem;
         }
 
+        /* Manage Special Winner Section */
+        .special-winner-card {
+            background: linear-gradient(145deg, rgba(22, 28, 56, 0.92) 0%, rgba(12, 17, 36, 0.95) 100%);
+            border: 1px solid rgba(255, 184, 0, 0.35);
+            border-radius: var(--radius-lg);
+            padding: 1.75rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.45), 0 0 30px rgba(255, 184, 0, 0.08);
+        }
+
+        .special-winner-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.25rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .special-winner-title {
+            font-family: var(--font-heading);
+            font-size: 1.35rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .special-winner-sub {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .special-winner-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.35fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        .special-current-box {
+            background: rgba(6, 8, 19, 0.6);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 1.25rem;
+        }
+
+        .special-current-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .special-current-number {
+            font-family: var(--font-mono);
+            font-size: 1.55rem;
+            font-weight: 800;
+            color: var(--gold);
+            margin-bottom: 0.65rem;
+            word-break: break-all;
+        }
+
+        .special-current-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+        }
+
+        .special-form-box {
+            background: rgba(6, 8, 19, 0.45);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 1.25rem;
+        }
+
+        .special-form-row {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .special-form-row .form-input {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .special-alert {
+            margin-top: 0.75rem;
+            padding: 0.6rem 0.9rem;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            display: none;
+        }
+
+        .special-alert.success {
+            display: block;
+            background: rgba(0, 245, 160, 0.12);
+            color: var(--emerald);
+            border: 1px solid rgba(0, 245, 160, 0.3);
+        }
+
+        .special-alert.error {
+            display: block;
+            background: rgba(255, 118, 117, 0.12);
+            color: var(--coral);
+            border: 1px solid rgba(255, 118, 117, 0.3);
+        }
+
+        .winner-records-block {
+            margin-top: 1.5rem;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            background: rgba(6, 8, 19, 0.4);
+        }
+
+        .winner-records-title {
+            padding: 0.85rem 1.25rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid var(--border-subtle);
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--gold);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.25rem 0.7rem;
+            border-radius: var(--radius-full);
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .status-badge.pending {
+            background: rgba(255, 184, 0, 0.14);
+            color: var(--gold);
+            border: 1px solid rgba(255, 184, 0, 0.35);
+        }
+
+        .status-badge.won {
+            background: rgba(0, 245, 160, 0.14);
+            color: var(--emerald);
+            border: 1px solid rgba(0, 245, 160, 0.35);
+        }
+
+        .status-badge.removed {
+            background: rgba(148, 163, 184, 0.12);
+            color: var(--text-muted);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+        }
+
         /* Responsive Breakpoints */
         @media (max-width: 1024px) {
             .stats-grid {
                 grid-template-columns: repeat(2, 1fr);
+            }
+            .special-winner-grid {
+                grid-template-columns: 1fr;
             }
         }
 
@@ -573,6 +743,16 @@
             }
             .select-filter {
                 width: 100%;
+            }
+            .special-winner-card {
+                padding: 1.25rem;
+            }
+            .special-form-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .special-form-row .btn {
+                justify-content: center;
             }
         }
     </style>
@@ -676,6 +856,68 @@
             </div>
         </section>
 
+        <!-- Manage Special Winner Section (Admin-Controlled iPhone 16 Pro) -->
+        <section class="special-winner-card" id="manageSpecialWinnerSection">
+            <div class="special-winner-header">
+                <div>
+                    <h2 class="special-winner-title">🏆 Manage Special Winner <span class="prize-badge tier-grand">iPhone 16 Pro</span></h2>
+                    <p class="special-winner-sub">Only the mobile number set here is eligible to win the iPhone 16 Pro. All other participants spin from the remaining prizes.</p>
+                </div>
+                <button id="btnRemoveSpecialWinner" type="button" class="btn btn-danger" style="display: none;">🗑️ Remove / Reset Winner</button>
+            </div>
+
+            <div class="special-winner-grid">
+                <!-- Current Configured Winner Display -->
+                <div class="special-current-box">
+                    <div class="special-current-label">Currently Configured Winner Mobile</div>
+                    <div id="currentSpecialWinnerNumber" class="special-current-number">Not Configured</div>
+                    <div class="special-current-meta">
+                        <span id="currentSpecialWinnerStatus" class="status-badge removed">⚪ Not Set</span>
+                        <span id="currentSpecialWinnerPrize">Prize: <strong>iPhone 16 Pro</strong></span>
+                    </div>
+                </div>
+
+                <!-- Save / Update Winner Form -->
+                <div class="special-form-box">
+                    <form id="specialWinnerForm">
+                        <label class="form-label" for="specialWinnerMobile">Set or Change Winner Mobile Number</label>
+                        <div class="special-form-row">
+                            <input type="tel" id="specialWinnerMobile" class="form-input" placeholder="Enter 10-digit mobile (e.g. 9876543210 or +91...)" required autocomplete="off">
+                            <button type="submit" id="btnSaveSpecialWinner" class="btn btn-gold">💾 Save Winner</button>
+                        </div>
+                        <div id="specialWinnerAlert" class="special-alert"></div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Winner Records Table -->
+            <div class="winner-records-block">
+                <div class="winner-records-title">
+                    <span>📋 Special Winner Records (iPhone 16 Pro)</span>
+                    <span id="specialWinnerRecordsCount" style="font-size: 0.78rem; color: var(--text-secondary);">0 records</span>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Winner Mobile Number</th>
+                                <th>Prize Assigned</th>
+                                <th>Winning Status</th>
+                                <th>Winning Entry / Configured Date &amp; Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="specialWinnerRecordsBody">
+                            <tr>
+                                <td colspan="4" class="empty-leads-notice" style="padding: 1.75rem;">
+                                    No special winner configured yet.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
         <!-- Leads Table Card -->
         <section class="table-card">
             <!-- Toolbar -->
@@ -688,12 +930,14 @@
                 <div class="filter-group">
                     <select id="prizeFilter" class="select-filter">
                         <option value="all">All Prizes</option>
-                        <option value="jio">JioBharat 4G Phone</option>
-                        <option value="watch">Noise Smartwatch</option>
+                        <option value="iphone">iPhone 16 Pro Max</option>
+                        <option value="headphone">ANC Headphones</option>
+                        <option value="watch">Smart Watch</option>
+                        <option value="speaker">Bluetooth Speaker</option>
                         <option value="power">Power Bank</option>
-                        <option value="earphone">Samsung Earphones</option>
-                        <option value="stand">Metal Phone Stand</option>
-                        <option value="cable">Fast Cable / Mount</option>
+                        <option value="earphone">Stereo Earphones</option>
+                        <option value="cover">Phone Cover</option>
+                        <option value="cable">Fast Cable</option>
                     </select>
 
                     <button id="btnClearFilters" class="btn btn-outline" style="padding: 0.55rem 0.9rem; font-size: 0.8rem;">Reset Filters</button>
@@ -730,29 +974,66 @@
     <script src="../assets/js/prizes-config.js"></script>
     <script>
         // Configuration
-        const MASTER_PASSCODE = 'rsmobile@2026';
         const configEndpoint = typeof CAMPAIGN_CONFIG !== 'undefined' ? CAMPAIGN_CONFIG.apiEndpoint : '';
         let d1WorkerUrl = configEndpoint || localStorage.getItem('rsm_worker_url') || '';
         let allLeads = [];
 
-        // 1. Authentication Gate
+        function normalizeMobile(raw) {
+            let digits = String(raw || '').replace(/[^0-9]/g, '');
+            if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+            else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+            else if (digits.length > 10) digits = digits.slice(-10);
+            return digits;
+        }
+
+        function getAdminKey() {
+            return sessionStorage.getItem('rsm_admin_key') || '';
+        }
+
+        // 1. Authentication Gate (Verified against Cloudflare Worker backend)
         const loginGate = document.getElementById('loginGate');
         const loginForm = document.getElementById('loginForm');
         const adminPin = document.getElementById('adminPin');
         const loginError = document.getElementById('loginError');
 
-        if (sessionStorage.getItem('rsm_admin_authenticated') === 'true') {
+        if (sessionStorage.getItem('rsm_admin_authenticated') === 'true' && getAdminKey()) {
             loginGate.classList.remove('active');
         }
 
-        loginForm.addEventListener('submit', (e) => {
+        loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (adminPin.value.trim() === MASTER_PASSCODE) {
+            const pin = adminPin.value.trim();
+            if (!pin) return;
+
+            let authenticated = false;
+            let errorMessage = 'Invalid Passcode! Please try again.';
+            if (d1WorkerUrl) {
+                try {
+                    const res = await fetch(`${d1WorkerUrl}/api/admin/auth`, {
+                        method: 'POST',
+                        headers: { 'X-Admin-Key': pin }
+                    });
+                    if (res.ok) {
+                        authenticated = true;
+                    } else if (res.status === 401) {
+                        authenticated = false;
+                    } else {
+                        errorMessage = `Server error (${res.status}). Please try again.`;
+                    }
+                } catch (err) {
+                    console.warn('Auth check error:', err);
+                    errorMessage = 'Could not reach Cloudflare Worker. Please check internet connection.';
+                }
+            }
+
+            if (authenticated) {
                 sessionStorage.setItem('rsm_admin_authenticated', 'true');
+                sessionStorage.setItem('rsm_admin_key', pin);
                 loginGate.classList.remove('active');
                 loginError.style.display = 'none';
                 initDashboard();
             } else {
+                loginError.textContent = errorMessage;
                 loginError.style.display = 'block';
                 adminPin.focus();
             }
@@ -760,6 +1041,7 @@
 
         document.getElementById('btnLogout').addEventListener('click', () => {
             sessionStorage.removeItem('rsm_admin_authenticated');
+            sessionStorage.removeItem('rsm_admin_key');
             loginGate.classList.add('active');
             adminPin.value = '';
         });
@@ -783,6 +1065,159 @@
             localStorage.setItem('rsm_worker_url', d1WorkerUrl);
             settingsModal.classList.remove('active');
             fetchLeads();
+            fetchSpecialWinner();
+        });
+
+        // 2B. Manage Special Winner Logic (Server-backed via Cloudflare D1)
+        const specialWinnerForm = document.getElementById('specialWinnerForm');
+        const specialWinnerMobile = document.getElementById('specialWinnerMobile');
+        const btnSaveSpecialWinner = document.getElementById('btnSaveSpecialWinner');
+        const btnRemoveSpecialWinner = document.getElementById('btnRemoveSpecialWinner');
+        const specialWinnerAlert = document.getElementById('specialWinnerAlert');
+
+        function showSpecialAlert(msg, type) {
+            specialWinnerAlert.textContent = msg;
+            specialWinnerAlert.className = `special-alert ${type}`;
+        }
+
+        async function fetchSpecialWinner() {
+            if (!d1WorkerUrl || !getAdminKey()) return;
+            try {
+                const res = await fetch(`${d1WorkerUrl}/api/admin/special-winner`, {
+                    headers: { 'X-Admin-Key': getAdminKey() }
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data.success) {
+                    renderSpecialWinnerState(data.current, data.records || []);
+                }
+            } catch (err) {
+                console.warn('Special winner fetch failed:', err);
+            }
+        }
+
+        function renderSpecialWinnerState(current, records) {
+            const numEl = document.getElementById('currentSpecialWinnerNumber');
+            const statusEl = document.getElementById('currentSpecialWinnerStatus');
+            const countEl = document.getElementById('specialWinnerRecordsCount');
+            const tbody = document.getElementById('specialWinnerRecordsBody');
+
+            if (current && current.mobile) {
+                numEl.textContent = `+91 ${current.mobile}`;
+                btnSaveSpecialWinner.textContent = '✏️ Update Winner';
+                btnRemoveSpecialWinner.style.display = 'inline-flex';
+                if (current.status === 'Won') {
+                    statusEl.className = 'status-badge won';
+                    statusEl.textContent = '🏆 Won (iPhone 16 Pro)';
+                } else {
+                    statusEl.className = 'status-badge pending';
+                    statusEl.textContent = '⏳ Pending Spin';
+                }
+            } else {
+                numEl.textContent = 'Not Configured';
+                statusEl.className = 'status-badge removed';
+                statusEl.textContent = '⚪ Not Set (No iPhone 16 Pro winner)';
+                btnSaveSpecialWinner.textContent = '💾 Save Winner';
+                btnRemoveSpecialWinner.style.display = 'none';
+            }
+
+            countEl.textContent = `${records.length} record${records.length === 1 ? '' : 's'}`;
+
+            if (!records || records.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="empty-leads-notice" style="padding: 1.75rem;">
+                            No special winner configured yet.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = records.map(r => {
+                let badgeClass = 'removed';
+                let badgeText = `✖️ ${escapeHtml(r.status || 'Removed')}`;
+                if (r.status === 'Won') {
+                    badgeClass = 'won';
+                    badgeText = '🏆 Won';
+                } else if (r.status === 'Pending') {
+                    badgeClass = 'pending';
+                    badgeText = '⏳ Pending Spin';
+                }
+
+                const timeDisplay = r.wonAt
+                    ? `Won: ${r.wonAt}${r.winnerName ? ' (' + escapeHtml(r.winnerName) + ')' : ''}`
+                    : `Set: ${r.configuredAt || '-'}`;
+
+                return `
+                    <tr>
+                        <td><span class="phone-cell">📱 +91 ${escapeHtml(r.mobile)}</span></td>
+                        <td><span class="prize-badge tier-grand">🏆 ${escapeHtml(r.prizeName || 'iPhone 16 Pro')}</span></td>
+                        <td><span class="status-badge ${badgeClass}">${badgeText}</span></td>
+                        <td style="color:var(--text-secondary); font-size:0.82rem; font-family:var(--font-mono);">${timeDisplay}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        specialWinnerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const cleanMobile = normalizeMobile(specialWinnerMobile.value);
+            if (!cleanMobile || cleanMobile.length !== 10) {
+                showSpecialAlert('Please enter a valid 10-digit mobile number (e.g. 9876543210 or +919876543210).', 'error');
+                return;
+            }
+            if (!d1WorkerUrl) {
+                showSpecialAlert('Cloudflare Worker URL is required to configure the special winner.', 'error');
+                return;
+            }
+
+            btnSaveSpecialWinner.disabled = true;
+            try {
+                const res = await fetch(`${d1WorkerUrl}/api/admin/special-winner`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Admin-Key': getAdminKey()
+                    },
+                    body: JSON.stringify({ mobile: cleanMobile })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    showSpecialAlert(`Success! iPhone 16 Pro assigned to +91 ${data.mobile}.`, 'success');
+                    specialWinnerMobile.value = '';
+                    fetchSpecialWinner();
+                } else {
+                    showSpecialAlert(data.error || 'Failed to save winner mobile number.', 'error');
+                }
+            } catch (err) {
+                showSpecialAlert('Network error while connecting to Cloudflare Worker.', 'error');
+            } finally {
+                btnSaveSpecialWinner.disabled = false;
+            }
+        });
+
+        btnRemoveSpecialWinner.addEventListener('click', async () => {
+            if (!d1WorkerUrl) return;
+            if (!confirm('Remove the currently configured iPhone 16 Pro winner?')) return;
+            btnRemoveSpecialWinner.disabled = true;
+            try {
+                const res = await fetch(`${d1WorkerUrl}/api/admin/special-winner`, {
+                    method: 'DELETE',
+                    headers: { 'X-Admin-Key': getAdminKey() }
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    showSpecialAlert('Configured winner removed. No user can win iPhone 16 Pro until you set a new number.', 'success');
+                    fetchSpecialWinner();
+                } else {
+                    showSpecialAlert(data.error || 'Failed to remove special winner.', 'error');
+                }
+            } catch (err) {
+                showSpecialAlert('Network error while removing special winner.', 'error');
+            } finally {
+                btnRemoveSpecialWinner.disabled = false;
+            }
         });
 
         // 3. Fetch Leads (Cloudflare D1 or LocalStorage fallback)
@@ -793,7 +1228,9 @@
             if (d1WorkerUrl) {
                 try {
                     apiStatusText.textContent = 'Connecting D1...';
-                    const res = await fetch(`${d1WorkerUrl}/api/leads`);
+                    const res = await fetch(`${d1WorkerUrl}/api/admin/leads`, {
+                        headers: { 'X-Admin-Key': getAdminKey() }
+                    });
                     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
                     const data = await res.json();
 
@@ -951,12 +1388,14 @@
                 let matchPrize = true;
                 if (filter !== 'all') {
                     const prizeName = (l.prizeWon || '').toLowerCase();
-                    if (filter === 'jio') matchPrize = prizeName.includes('jio') || prizeName.includes('phone');
+                    if (filter === 'iphone') matchPrize = prizeName.includes('iphone') || prizeName.includes('grand');
+                    else if (filter === 'headphone') matchPrize = prizeName.includes('headphone') || prizeName.includes('anc');
                     else if (filter === 'watch') matchPrize = prizeName.includes('watch') || prizeName.includes('smart');
+                    else if (filter === 'speaker') matchPrize = prizeName.includes('speaker');
                     else if (filter === 'power') matchPrize = prizeName.includes('power') || prizeName.includes('bank');
-                    else if (filter === 'earphone') matchPrize = prizeName.includes('earphone') || prizeName.includes('audio');
-                    else if (filter === 'stand') matchPrize = prizeName.includes('stand') || prizeName.includes('cover');
-                    else if (filter === 'cable') matchPrize = prizeName.includes('cable') || prizeName.includes('suction') || prizeName.includes('mount');
+                    else if (filter === 'earphone') matchPrize = prizeName.includes('earphone');
+                    else if (filter === 'cover') matchPrize = prizeName.includes('cover');
+                    else if (filter === 'cable') matchPrize = prizeName.includes('cable');
                 }
 
                 return matchQuery && matchPrize;
@@ -968,6 +1407,7 @@
         // 5. Refresh Button
         document.getElementById('btnRefresh').addEventListener('click', () => {
             fetchLeads();
+            fetchSpecialWinner();
         });
 
         // 6. 1-Click CSV / Excel Export
@@ -1004,16 +1444,18 @@
 
         // Auto-refresh every 30 seconds when tab is active
         setInterval(() => {
-            if (sessionStorage.getItem('rsm_admin_authenticated') === 'true') {
+            if (sessionStorage.getItem('rsm_admin_authenticated') === 'true' && getAdminKey()) {
                 fetchLeads();
+                fetchSpecialWinner();
             }
         }, 30000);
 
         function initDashboard() {
             fetchLeads();
+            fetchSpecialWinner();
         }
 
-        if (sessionStorage.getItem('rsm_admin_authenticated') === 'true') {
+        if (sessionStorage.getItem('rsm_admin_authenticated') === 'true' && getAdminKey()) {
             initDashboard();
         }
     </script>

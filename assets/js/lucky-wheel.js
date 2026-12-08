@@ -69,7 +69,8 @@ class LuckyWheel {
     }
 
     /**
-     * Weighted random selection based on PRIZE_CONFIG weights
+     * Weighted random selection based on PRIZE_CONFIG weights.
+     * Grand Prize (iPhone 16 Pro) can only be awarded via server-side forcedPrizeId.
      */
     selectRandomPrize(forcedPrizeId = null) {
         if (forcedPrizeId) {
@@ -77,16 +78,18 @@ class LuckyWheel {
             if (forced) return forced;
         }
 
-        const totalWeight = this.prizes.reduce((sum, p) => sum + (p.weight || 10), 0);
+        const eligiblePrizes = this.prizes.filter(p => p.id !== 'grand_prize');
+        const pool = eligiblePrizes.length > 0 ? eligiblePrizes : this.prizes;
+        const totalWeight = pool.reduce((sum, p) => sum + (p.weight || 10), 0);
         let randomNum = Math.random() * totalWeight;
 
-        for (let i = 0; i < this.prizes.length; i++) {
-            if (randomNum < this.prizes[i].weight) {
-                return this.prizes[i];
+        for (let i = 0; i < pool.length; i++) {
+            if (randomNum < pool[i].weight) {
+                return pool[i];
             }
-            randomNum -= this.prizes[i].weight;
+            randomNum -= pool[i].weight;
         }
-        return this.prizes[0];
+        return pool[0];
     }
 
     /**
