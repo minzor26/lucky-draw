@@ -93,14 +93,27 @@ class LuckyWheel {
     }
 
     /**
-     * Trigger spin toward chosen prize
+     * Trigger spin toward chosen prize.
+     * If backend returns a newly added custom product not present on the 8-slice wheel,
+     * land visually on a matching tier slice while keeping the server prize details for the modal.
      */
-    spin(forcedPrizeId = null) {
+    spin(forcedPrizeId = null, customPrizeOverride = null) {
         if (this.isSpinning) return;
 
         this.isSpinning = true;
-        this.selectedPrize = this.selectRandomPrize(forcedPrizeId);
-        const winningIndex = this.prizes.findIndex(p => p.id === this.selectedPrize.id);
+        let winningIndex = forcedPrizeId ? this.prizes.findIndex(p => p.id === forcedPrizeId) : -1;
+
+        if (winningIndex !== -1) {
+            this.selectedPrize = this.prizes[winningIndex];
+        } else if (customPrizeOverride) {
+            const tierMatchIndex = this.prizes.findIndex(p => p.id !== 'grand_prize' && p.tier === customPrizeOverride.tier);
+            winningIndex = tierMatchIndex !== -1 ? tierMatchIndex : this.prizes.findIndex(p => p.id !== 'grand_prize');
+            if (winningIndex < 0) winningIndex = 0;
+            this.selectedPrize = customPrizeOverride;
+        } else {
+            this.selectedPrize = this.selectRandomPrize(null);
+            winningIndex = this.prizes.findIndex(p => p.id === this.selectedPrize.id);
+        }
 
         if (window.soundEngine) {
             window.soundEngine.startSpinHum();

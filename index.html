@@ -32,22 +32,26 @@
 
             <nav>
                 <ul id="navMenu" class="nav-menu">
-                    <li><a href="#hero" class="nav-link">Home</a></li>
-                    <li><a href="#howItWorks" class="nav-link">How It Works</a></li>
-                    <li><a href="#participate" class="nav-link">Enter</a></li>
-                    <li><a href="#drawGame" class="nav-link">Lucky Draw</a></li>
-                    <li><a href="#prizes" class="nav-link">Prizes</a></li>
-                    <li><a href="#winners" class="nav-link">Winners</a></li>
-                    <li><a href="#faqs" class="nav-link">FAQs</a></li>
+                    <li><a href="#hero" class="nav-link" data-i18n="nav.home">Home</a></li>
+                    <li><a href="#howItWorks" class="nav-link" data-i18n="nav.howItWorks">How It Works</a></li>
+                    <li><a href="#participate" class="nav-link" data-i18n="nav.enter">Enter</a></li>
+                    <li><a href="#drawGame" class="nav-link" data-i18n="nav.luckyDraw">Lucky Draw</a></li>
+                    <li><a href="#prizes" class="nav-link" data-i18n="nav.prizes">Prizes</a></li>
+                    <li><a href="#winners" class="nav-link" data-i18n="nav.winners">Winners</a></li>
+                    <li><a href="#faqs" class="nav-link" data-i18n="nav.faqs">FAQs</a></li>
                 </ul>
             </nav>
 
             <div class="header-actions">
+                <div class="lang-switcher" id="langSwitcher" role="group" aria-label="Language Switcher">
+                    <button type="button" class="lang-btn active" data-lang="en">EN</button>
+                    <button type="button" class="lang-btn" data-lang="hi">हिंदी</button>
+                </div>
                 <button id="soundToggleBtn" class="sound-btn" type="button" aria-label="Toggle Sound Effects">
                     <span id="soundIcon">🔊</span>
                     <span id="soundStatusText">Sound On</span>
                 </button>
-                <a href="#participate" class="btn-header-cta">ENTER NOW</a>
+                <a href="#participate" class="btn-header-cta" data-i18n="header.enterNow">ENTER NOW</a>
                 <button id="navToggle" class="nav-toggle" type="button" aria-label="Toggle Navigation Menu">☰</button>
             </div>
         </div>
@@ -60,28 +64,28 @@
                 <div class="hero-content">
                     <div class="hero-badge-pill">
                         <span>✨</span>
-                        <span>EXCLUSIVE RS MOBILE SEONI CAMPAIGN • LIMITED TIME ENTRY</span>
+                        <span data-i18n="hero.badge">EXCLUSIVE RS MOBILE SEONI CAMPAIGN • LIMITED TIME ENTRY</span>
                     </div>
                     
-                    <h1 class="hero-title">
+                    <h1 class="hero-title" data-i18n-html="hero.titleHtml">
                         LUCKY <span class="text-gradient-gold">DRAW</span>
                     </h1>
 
-                    <h2 class="hero-subtitle">
+                    <h2 class="hero-subtitle" data-i18n="hero.subtitle">
                         Your Chance to Win Something Amazing
                     </h2>
 
-                    <p class="hero-description">
+                    <p class="hero-description" data-i18n="hero.desc">
                         Enter the campaign, participate in the lucky draw and discover your prize. Experience an instant, provably fair celebration with flagship tech rewards.
                     </p>
 
                     <div class="hero-actions">
                         <a href="#participate" class="btn-primary">
-                            <span>ENTER NOW</span>
+                            <span data-i18n="hero.ctaEnter">ENTER NOW</span>
                             <span>⚡</span>
                         </a>
                         <a href="#howItWorks" class="btn-secondary">
-                            <span>HOW IT WORKS</span>
+                            <span data-i18n="hero.ctaHow">HOW IT WORKS</span>
                             <span>↓</span>
                         </a>
                     </div>
@@ -89,15 +93,15 @@
                     <div class="hero-trust-bar">
                         <div class="trust-item">
                             <span class="trust-icon">✓</span>
-                            <span>100% Free Entry</span>
+                            <span data-i18n="hero.trust1">100% Free Entry</span>
                         </div>
                         <div class="trust-item">
                             <span class="trust-icon">✓</span>
-                            <span>Instant Prize Verification</span>
+                            <span data-i18n="hero.trust2">Instant Prize Verification</span>
                         </div>
                         <div class="trust-item">
                             <span class="trust-icon">✓</span>
-                            <span>Official Global Rewards</span>
+                            <span data-i18n="hero.trust3">Official Global Rewards</span>
                         </div>
                     </div>
                 </div>
@@ -112,7 +116,7 @@
                         <div class="centerpiece-icon">
                             <img src="assets/images/prizes/prize_iphone_16.png" alt="iPhone 16 Pro Max" class="centerpiece-product-img">
                         </div>
-                        <div class="centerpiece-tier">GRAND REWARD</div>
+                        <div class="centerpiece-tier" data-i18n="hero.grandReward">GRAND REWARD</div>
                         <div class="centerpiece-title">iPhone 16 Pro Max</div>
                     </div>
 
@@ -120,7 +124,7 @@
                     <div class="satellite-card sat-top-left">
                         <div class="sat-icon">🎧</div>
                         <div>
-                            <div class="sat-label">Premium Audio</div>
+                            <div class="sat-label" data-i18n="hero.satAudio">Premium Audio</div>
                             <div class="sat-name">ANC Headphones</div>
                         </div>
                     </div>
@@ -128,7 +132,7 @@
                     <div class="satellite-card sat-top-right">
                         <div class="sat-icon">⌚</div>
                         <div>
-                            <div class="sat-label">Special Gift</div>
+                            <div class="sat-label" data-i18n="hero.satSpecial">Special Gift</div>
                             <div class="sat-name">AMOLED Smartwatch</div>
                         </div>
                     </div>
@@ -136,7 +140,7 @@
                     <div class="satellite-card sat-bottom-right">
                         <div class="sat-icon">🔊</div>
                         <div>
-                            <div class="sat-label">Party Audio</div>
+                            <div class="sat-label" data-i18n="hero.satParty">Party Audio</div>
                             <div class="sat-name">Bluetooth Speaker</div>
                         </div>
                     </div>
@@ -149,9 +153,9 @@
             <div class="container">
                 <div class="countdown-box">
                     <div class="countdown-info">
-                        <div class="countdown-label">Campaign Deadline</div>
-                        <h3 class="countdown-heading">LUCKY DRAW ENDS IN</h3>
-                        <div id="campaignStatusBadge" class="countdown-status-badge">
+                        <div class="countdown-label" data-i18n="countdown.label">Campaign Deadline</div>
+                        <h3 class="countdown-heading" data-i18n="countdown.heading">LUCKY DRAW ENDS IN</h3>
+                        <div id="campaignStatusBadge" class="countdown-status-badge" data-i18n-html="countdown.liveHtml">
                             <span class="status-dot"></span> LIVE CAMPAIGN
                         </div>
                     </div>
@@ -161,7 +165,7 @@
                             <div class="timer-card">
                                 <span id="cdDays" class="timer-number">07</span>
                             </div>
-                            <span class="timer-unit">Days</span>
+                            <span class="timer-unit" data-i18n="countdown.days">Days</span>
                         </div>
 
                         <div class="timer-separator">:</div>
@@ -170,7 +174,7 @@
                             <div class="timer-card">
                                 <span id="cdHours" class="timer-number">18</span>
                             </div>
-                            <span class="timer-unit">Hours</span>
+                            <span class="timer-unit" data-i18n="countdown.hours">Hours</span>
                         </div>
 
                         <div class="timer-separator">:</div>
@@ -179,7 +183,7 @@
                             <div class="timer-card">
                                 <span id="cdMinutes" class="timer-number">45</span>
                             </div>
-                            <span class="timer-unit">Minutes</span>
+                            <span class="timer-unit" data-i18n="countdown.minutes">Minutes</span>
                         </div>
 
                         <div class="timer-separator">:</div>
@@ -188,7 +192,7 @@
                             <div class="timer-card">
                                 <span id="cdSeconds" class="timer-number">30</span>
                             </div>
-                            <span class="timer-unit">Seconds</span>
+                            <span class="timer-unit" data-i18n="countdown.seconds">Seconds</span>
                         </div>
                     </div>
                 </div>
@@ -199,40 +203,40 @@
         <section id="howItWorks" class="how-it-works-section">
             <div class="container">
                 <div class="section-header">
-                    <div class="section-tag">User Journey</div>
-                    <h2 class="section-title">HOW IT WORKS</h2>
-                    <p class="section-subtitle">Three effortless steps between you and incredible prizes. No purchase necessary.</p>
+                    <div class="section-tag" data-i18n="how.tag">User Journey</div>
+                    <h2 class="section-title" data-i18n="how.title">HOW IT WORKS</h2>
+                    <p class="section-subtitle" data-i18n="how.subtitle">Three effortless steps between you and incredible prizes. No purchase necessary.</p>
                 </div>
 
                 <div class="steps-grid">
                     <!-- STEP 01 -->
                     <div class="step-card">
                         <div class="step-header">
-                            <span class="step-number">STEP 01</span>
+                            <span class="step-number" data-i18n="how.step1Num">STEP 01</span>
                             <div class="step-icon-wrap">📝</div>
                         </div>
-                        <h3 class="step-title">ENTER</h3>
-                        <p class="step-desc">Fill in your details and join the campaign. Verify your contact information to receive your official lucky draw entry ticket.</p>
+                        <h3 class="step-title" data-i18n="how.step1Title">ENTER</h3>
+                        <p class="step-desc" data-i18n="how.step1Desc">Fill in your details and join the campaign. Verify your contact information to receive your official lucky draw entry ticket.</p>
                     </div>
 
                     <!-- STEP 02 -->
                     <div class="step-card">
                         <div class="step-header">
-                            <span class="step-number">STEP 02</span>
+                            <span class="step-number" data-i18n="how.step2Num">STEP 02</span>
                             <div class="step-icon-wrap">🎡</div>
                         </div>
-                        <h3 class="step-title">PLAY</h3>
-                        <p class="step-desc">Take part in the lucky draw. Trigger the interactive prize wheel and watch the realistic physics unfold with thrilling suspense.</p>
+                        <h3 class="step-title" data-i18n="how.step2Title">PLAY</h3>
+                        <p class="step-desc" data-i18n="how.step2Desc">Take part in the lucky draw. Trigger the interactive prize wheel and watch the realistic physics unfold with thrilling suspense.</p>
                     </div>
 
                     <!-- STEP 03 -->
                     <div class="step-card">
                         <div class="step-header">
-                            <span class="step-number">STEP 03</span>
+                            <span class="step-number" data-i18n="how.step3Num">STEP 03</span>
                             <div class="step-icon-wrap">🎉</div>
                         </div>
-                        <h3 class="step-title">WIN</h3>
-                        <p class="step-desc">Discover whether you have won a prize. Claim instant digital voucher codes or physical prize dispatch details immediately.</p>
+                        <h3 class="step-title" data-i18n="how.step3Title">WIN</h3>
+                        <p class="step-desc" data-i18n="how.step3Desc">Discover whether you have won a prize. Claim instant digital voucher codes or physical prize dispatch details immediately.</p>
                     </div>
                 </div>
             </div>
@@ -242,33 +246,33 @@
         <section id="participate" class="participate-section">
             <div class="container form-layout">
                 <div class="form-card">
-                    <div class="form-badge">⚡ Instant Entry Pass</div>
-                    <h2 class="form-header-title">Ready to Try Your Luck?</h2>
-                    <p class="form-header-desc">Complete the short verification form below to unlock your lucky draw attempt.</p>
+                    <div class="form-badge" data-i18n="form.badge">⚡ Instant Entry Pass</div>
+                    <h2 class="form-header-title" data-i18n="form.title">Ready to Try Your Luck?</h2>
+                    <p class="form-header-desc" data-i18n="form.desc">Complete the short verification form below to unlock your lucky draw attempt.</p>
 
                     <div id="formAlert" class="form-alert" role="alert"></div>
 
                     <form id="participationForm" novalidate>
                         <div class="form-group">
-                            <label for="fullName" class="field-label">Full Name <span class="required-star">*</span></label>
-                            <input type="text" id="fullName" class="input-field" placeholder="e.g. Alex Morgan" required autocomplete="name">
+                            <label for="fullName" class="field-label" data-i18n-html="form.nameLabelHtml">Full Name <span class="required-star">*</span></label>
+                            <input type="text" id="fullName" class="input-field" placeholder="e.g. Alex Morgan" data-i18n-placeholder="form.namePlaceholder" required autocomplete="name">
                             <div class="field-error"></div>
                         </div>
 
                         <div class="form-group">
-                            <label for="mobileNumber" class="field-label">Mobile Number <span class="required-star">*</span></label>
-                            <input type="tel" id="mobileNumber" class="input-field" placeholder="10-digit mobile number" required autocomplete="tel">
+                            <label for="mobileNumber" class="field-label" data-i18n-html="form.mobileLabelHtml">Mobile Number <span class="required-star">*</span></label>
+                            <input type="tel" id="mobileNumber" class="input-field" placeholder="10-digit mobile number" data-i18n-placeholder="form.mobilePlaceholder" required autocomplete="tel">
                             <div class="field-error"></div>
                         </div>
 
                         <div class="form-group">
-                            <label for="billNo" class="field-label">Bill No <span class="required-star">*</span></label>
-                            <input type="text" id="billNo" class="input-field" placeholder="Enter your Bill No (e.g. RSM-1024)" required autocomplete="off">
+                            <label for="billNo" class="field-label" data-i18n-html="form.billLabelHtml">Bill No <span class="required-star">*</span></label>
+                            <input type="text" id="billNo" class="input-field" placeholder="Enter your Bill No (e.g. RSM-1024)" data-i18n-placeholder="form.billPlaceholder" required autocomplete="off">
                             <div class="field-error"></div>
                         </div>
 
                         <button type="submit" id="submitBtn" class="btn-primary btn-form-submit">
-                            <span>PARTICIPATE NOW</span>
+                            <span data-i18n="form.submitBtn">PARTICIPATE NOW</span>
                             <span>⚡</span>
                         </button>
                     </form>
@@ -280,19 +284,19 @@
         <section id="drawGame" class="game-section">
             <div class="container game-stage-wrapper">
                 <div class="section-header">
-                    <div class="section-tag">Interactive Mechanism</div>
-                    <h2 class="section-title">THE LUCKY DRAW</h2>
-                    <p class="section-subtitle">A high-precision circular prize machine. Spin to reveal your destiny.</p>
+                    <div class="section-tag" data-i18n="game.tag">Interactive Mechanism</div>
+                    <h2 class="section-title" data-i18n="game.title">THE LUCKY DRAW</h2>
+                    <p class="section-subtitle" data-i18n="game.subtitle">A high-precision circular prize machine. Spin to reveal your destiny.</p>
                 </div>
 
                 <!-- Participant status banner -->
                 <div class="game-status-bar">
                     <div id="participantBadge" class="game-participant-badge">
-                        <span>● Verified Entry:</span>
+                        <span data-i18n="game.verifiedEntry">● Verified Entry:</span>
                         <strong id="participantNameDisplay">Guest</strong>
                         <span id="ticketNumberDisplay" class="badge-ticket-tag">#TKT-0000</span>
                     </div>
-                    <div id="drawHubStatus" class="game-attempts-status">READY TO DRAW</div>
+                    <div id="drawHubStatus" class="game-attempts-status" data-i18n="game.statusReady">READY TO DRAW</div>
                 </div>
 
                 <!-- Circular Futuristic Wheel Unit -->
@@ -322,9 +326,9 @@
         <section id="prizes" class="prizes-section">
             <div class="container">
                 <div class="section-header">
-                    <div class="section-tag">Reward Pool</div>
-                    <h2 class="section-title">WHAT CAN YOU WIN?</h2>
-                    <p class="section-subtitle">Explore this season's curated luxury tech lineup and instant redeemable passes.</p>
+                    <div class="section-tag" data-i18n="prizes.tag">Reward Pool</div>
+                    <h2 class="section-title" data-i18n="prizes.title">WHAT CAN YOU WIN?</h2>
+                    <p class="section-subtitle" data-i18n="prizes.subtitle">Explore this season's curated luxury tech lineup and instant redeemable passes.</p>
                 </div>
 
                 <div id="prizesGrid" class="prizes-grid">
@@ -338,17 +342,17 @@
             <div class="container highlight-grid">
                 <div class="highlight-visual">
                     <div class="vault-graphic-box">🛡️</div>
-                    <div class="vault-badge">100% PROVABLY FAIR</div>
-                    <h3 style="margin-top:1.2rem; font-size:1.6rem;">Cryptographic Fairness</h3>
-                    <p style="color:var(--text-secondary); font-size:0.95rem; margin-top:0.5rem;">
+                    <div class="vault-badge" data-i18n="highlight.vaultBadge">100% PROVABLY FAIR</div>
+                    <h3 style="margin-top:1.2rem; font-size:1.6rem;" data-i18n="highlight.vaultTitle">Cryptographic Fairness</h3>
+                    <p style="color:var(--text-secondary); font-size:0.95rem; margin-top:0.5rem;" data-i18n="highlight.vaultDesc">
                         Every outcome is determined via verifiable deterministic seeds and strict atomic allocation logic.
                     </p>
                 </div>
 
                 <div class="highlight-text-col">
-                    <div class="section-tag">Transparency &amp; Trust</div>
-                    <h2 class="highlight-title">ONE ENTRY. ONE CHANCE. ONE AMAZING SURPRISE.</h2>
-                    <p class="highlight-desc">
+                    <div class="section-tag" data-i18n="highlight.tag">Transparency &amp; Trust</div>
+                    <h2 class="highlight-title" data-i18n="highlight.title">ONE ENTRY. ONE CHANCE. ONE AMAZING SURPRISE.</h2>
+                    <p class="highlight-desc" data-i18n="highlight.desc">
                         Our RS Mobile Seoni Lucky Draw Campaign is designed to give every verified participant an equitable and exciting experience. Whether you win the flagship tech suite or gain exclusive grand finale entry, everyone steps away with value.
                     </p>
 
@@ -356,24 +360,24 @@
                         <div class="pillar-item">
                             <div class="pillar-bullet">✓</div>
                             <div>
-                                <div class="pillar-title">Zero Entry Fees</div>
-                                <div class="pillar-text">Participation is completely free of charge. No payment details or deposits required.</div>
+                                <div class="pillar-title" data-i18n="highlight.p1Title">Zero Entry Fees</div>
+                                <div class="pillar-text" data-i18n="highlight.p1Text">Participation is completely free of charge. No payment details or deposits required.</div>
                             </div>
                         </div>
 
                         <div class="pillar-item">
                             <div class="pillar-bullet">✓</div>
                             <div>
-                                <div class="pillar-title">Instant Digital Verification</div>
-                                <div class="pillar-text">Your prize claim codes are issued immediately upon completing the draw.</div>
+                                <div class="pillar-title" data-i18n="highlight.p2Title">Instant Digital Verification</div>
+                                <div class="pillar-text" data-i18n="highlight.p2Text">Your prize claim codes are issued immediately upon completing the draw.</div>
                             </div>
                         </div>
 
                         <div class="pillar-item">
                             <div class="pillar-bullet">✓</div>
                             <div>
-                                <div class="pillar-title">Global White-Glove Dispatch</div>
-                                <div class="pillar-text">Physical grand and premium prizes are delivered directly to winners with insured shipping.</div>
+                                <div class="pillar-title" data-i18n="highlight.p3Title">Global White-Glove Dispatch</div>
+                                <div class="pillar-text" data-i18n="highlight.p3Text">Physical grand and premium prizes are delivered directly to winners with insured shipping.</div>
                             </div>
                         </div>
                     </div>
@@ -385,9 +389,9 @@
         <section id="winners" class="winners-section">
             <div class="container">
                 <div class="section-header">
-                    <div class="section-tag">Hall of Champions</div>
-                    <h2 class="section-title">WINNERS</h2>
-                    <p class="section-subtitle">Real-time feed of participants who have tried their luck and claimed rewards.</p>
+                    <div class="section-tag" data-i18n="winners.tag">Hall of Champions</div>
+                    <h2 class="section-title" data-i18n="winners.title">WINNERS</h2>
+                    <p class="section-subtitle" data-i18n="winners.subtitle">Real-time feed of participants who have tried their luck and claimed rewards.</p>
                 </div>
 
                 <div id="winnersGrid" class="winners-grid">
@@ -396,8 +400,8 @@
 
                 <div id="winnersFallback" class="winners-fallback-banner">
                     <div class="fallback-icon">⏳</div>
-                    <h3 class="fallback-title">Winners will be announced soon.</h3>
-                    <p class="fallback-desc">The draw is currently ongoing. Stay tuned for the upcoming announcement roll.</p>
+                    <h3 class="fallback-title" data-i18n="winners.fallbackTitle">Winners will be announced soon.</h3>
+                    <p class="fallback-desc" data-i18n="winners.fallbackDesc">The draw is currently ongoing. Stay tuned for the upcoming announcement roll.</p>
                 </div>
             </div>
         </section>
@@ -406,21 +410,21 @@
         <section id="terms" class="terms-section">
             <div class="container">
                 <div class="section-header">
-                    <div class="section-tag">Compliance &amp; Guidelines</div>
-                    <h2 class="section-title">TERMS &amp; CONDITIONS</h2>
-                    <p class="section-subtitle">Please read the official rules governing eligibility, participation, and prize fulfillment.</p>
+                    <div class="section-tag" data-i18n="terms.tag">Compliance &amp; Guidelines</div>
+                    <h2 class="section-title" data-i18n="terms.title">TERMS &amp; CONDITIONS</h2>
+                    <p class="section-subtitle" data-i18n="terms.subtitle">Please read the official rules governing eligibility, participation, and prize fulfillment.</p>
                 </div>
 
                 <div class="accordion-container">
                     <!-- Eligibility -->
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>1. Eligibility</span>
+                            <span data-i18n="terms.t1Title">1. Eligibility</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>Participation in the RS Mobile Seoni Lucky Draw Campaign is open to individuals aged 18 years or older at the time of entry. Employees, affiliates, and direct family members of the organizing entity are not eligible to claim major tiered prizes.</p>
+                                <p data-i18n="terms.t1Body">Participation in the RS Mobile Seoni Lucky Draw Campaign is open to individuals aged 18 years or older at the time of entry. Employees, affiliates, and direct family members of the organizing entity are not eligible to claim major tiered prizes.</p>
                             </div>
                         </div>
                     </div>
@@ -428,12 +432,12 @@
                     <!-- How to Participate -->
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>2. How to Participate</span>
+                            <span data-i18n="terms.t2Title">2. How to Participate</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>To participate, eligible entrants must accurately complete the official registration form with their full name and verified 10-digit mobile number. Each participant receives a unique ticket ID granting one (1) interactive lucky draw turn.</p>
+                                <p data-i18n="terms.t2Body">To participate, eligible entrants must accurately complete the official registration form with their full name and verified 10-digit mobile number. Each participant receives a unique ticket ID granting one (1) interactive lucky draw turn.</p>
                             </div>
                         </div>
                     </div>
@@ -441,12 +445,12 @@
                     <!-- Lucky Draw Rules -->
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>3. Lucky Draw Rules</span>
+                            <span data-i18n="terms.t3Title">3. Lucky Draw Rules</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>Each participant is entitled to exactly one spin of the official prize wheel per registered mobile number. Any attempts to manipulate participation through automated bots or scripts will result in immediate disqualification.</p>
+                                <p data-i18n="terms.t3Body">Each participant is entitled to exactly one spin of the official prize wheel per registered mobile number. Any attempts to manipulate participation through automated bots or scripts will result in immediate disqualification.</p>
                             </div>
                         </div>
                     </div>
@@ -454,12 +458,12 @@
                     <!-- Prize Distribution -->
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>4. Prize Distribution</span>
+                            <span data-i18n="terms.t4Title">4. Prize Distribution</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>Prizes are distributed strictly as announced. Physical items (Grand Prize, Premium Gift, Special Gift) will be dispatched within 14 business days following successful identity verification. Digital vouchers are delivered instantaneously upon redemption.</p>
+                                <p data-i18n="terms.t4Body">Prizes are distributed strictly as announced. Physical items (Grand Prize, Premium Gift, Special Gift) will be dispatched within 14 business days following successful identity verification. Digital vouchers are delivered instantaneously upon redemption.</p>
                             </div>
                         </div>
                     </div>
@@ -467,12 +471,12 @@
                     <!-- Winner Selection -->
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>5. Winner Selection</span>
+                            <span data-i18n="terms.t5Title">5. Winner Selection</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>Winners are determined through an automated, cryptographically secure pseudo-random algorithm based on pre-defined probability weightings. The result rendered upon the conclusion of the wheel rotation is final and binding.</p>
+                                <p data-i18n="terms.t5Body">Winners are determined through an automated, cryptographically secure pseudo-random algorithm based on pre-defined probability weightings. The result rendered upon the conclusion of the wheel rotation is final and binding.</p>
                             </div>
                         </div>
                     </div>
@@ -480,12 +484,12 @@
                     <!-- Claiming the Prize -->
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>6. Claiming the Prize</span>
+                            <span data-i18n="terms.t6Title">6. Claiming the Prize</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>Winners must claim their prize within 30 days of the draw date by submitting their unique claim voucher code and government-issued ID. Unclaimed rewards will be reallocated to the Grand Finale community raffle pool.</p>
+                                <p data-i18n="terms.t6Body">Winners must claim their prize within 30 days of the draw date by submitting their unique claim voucher code and government-issued ID. Unclaimed rewards will be reallocated to the Grand Finale community raffle pool.</p>
                             </div>
                         </div>
                     </div>
@@ -493,12 +497,12 @@
                     <!-- Disqualification -->
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>7. Disqualification</span>
+                            <span data-i18n="terms.t7Title">7. Disqualification</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>The organizer reserves the right to void entries and withhold prizes if an entrant provides false or misleading information, violates terms of service, or attempts to circumvent draw rate limits.</p>
+                                <p data-i18n="terms.t7Body">The organizer reserves the right to void entries and withhold prizes if an entrant provides false or misleading information, violates terms of service, or attempts to circumvent draw rate limits.</p>
                             </div>
                         </div>
                     </div>
@@ -506,12 +510,12 @@
                     <!-- Privacy -->
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>8. Privacy &amp; Data Security</span>
+                            <span data-i18n="terms.t8Title">8. Privacy &amp; Data Security</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>Participant personal information is collected solely for the administration of this campaign, winner notification, and prize fulfillment. Your data is encrypted and never sold or shared with unauthorized third-party advertisers.</p>
+                                <p data-i18n="terms.t8Body">Participant personal information is collected solely for the administration of this campaign, winner notification, and prize fulfillment. Your data is encrypted and never sold or shared with unauthorized third-party advertisers.</p>
                             </div>
                         </div>
                     </div>
@@ -519,12 +523,12 @@
                     <!-- General Terms -->
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>9. General Terms</span>
+                            <span data-i18n="terms.t9Title">9. General Terms</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>The organizers reserve the right to amend, suspend, or terminate the campaign at any time due to unforeseen technical difficulties or force majeure events. All applicable local taxes and duties on prizes are the sole responsibility of the winner.</p>
+                                <p data-i18n="terms.t9Body">The organizers reserve the right to amend, suspend, or terminate the campaign at any time due to unforeseen technical difficulties or force majeure events. All applicable local taxes and duties on prizes are the sole responsibility of the winner.</p>
                             </div>
                         </div>
                     </div>
@@ -536,92 +540,92 @@
         <section id="faqs" class="faq-section">
             <div class="container">
                 <div class="section-header">
-                    <div class="section-tag">Got Questions?</div>
-                    <h2 class="section-title">FREQUENTLY ASKED QUESTIONS</h2>
-                    <p class="section-subtitle">Find quick answers to common questions about the lucky draw campaign.</p>
+                    <div class="section-tag" data-i18n="faq.tag">Got Questions?</div>
+                    <h2 class="section-title" data-i18n="faq.title">FREQUENTLY ASKED QUESTIONS</h2>
+                    <p class="section-subtitle" data-i18n="faq.subtitle">Find quick answers to common questions about the lucky draw campaign.</p>
                 </div>
 
                 <div class="accordion-container">
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>Who can participate?</span>
+                            <span data-i18n="faq.q1Title">Who can participate?</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>Anyone aged 18 years or older with a valid mobile number can participate. There is zero purchase required to enter.</p>
+                                <p data-i18n="faq.q1Body">Anyone aged 18 years or older with a valid mobile number can participate. There is zero purchase required to enter.</p>
                             </div>
                         </div>
                     </div>
 
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>How do I enter the lucky draw?</span>
+                            <span data-i18n="faq.q2Title">How do I enter the lucky draw?</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>Simply scroll to the "Ready to Try Your Luck?" section, fill out your full name and mobile number, accept the terms, and click "PARTICIPATE NOW". You will be immediately taken to the lucky draw wheel with an active ticket.</p>
+                                <p data-i18n="faq.q2Body">Simply scroll to the "Ready to Try Your Luck?" section, fill out your full name and mobile number, accept the terms, and click "PARTICIPATE NOW". You will be immediately taken to the lucky draw wheel with an active ticket.</p>
                             </div>
                         </div>
                     </div>
 
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>How is the winner selected?</span>
+                            <span data-i18n="faq.q3Title">How is the winner selected?</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>Winners are chosen through a weighted pseudo-random physics simulation engine. The mechanism ensures full transparency, with probabilities pre-configured for each prize tier.</p>
+                                <p data-i18n="faq.q3Body">Winners are chosen through a weighted pseudo-random physics simulation engine. The mechanism ensures full transparency, with probabilities pre-configured for each prize tier.</p>
                             </div>
                         </div>
                     </div>
 
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>Can I participate more than once?</span>
+                            <span data-i18n="faq.q4Title">Can I participate more than once?</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>To ensure fairness for all entrants, only one entry per verified mobile number is allowed during this campaign cycle.</p>
+                                <p data-i18n="faq.q4Body">To ensure fairness for all entrants, only one entry per verified mobile number is allowed during this campaign cycle.</p>
                             </div>
                         </div>
                     </div>
 
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>How will I know if I win?</span>
+                            <span data-i18n="faq.q5Title">How will I know if I win?</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>The result appears immediately on your screen upon completion of the wheel spin in an animated celebration modal with your unique claim voucher code.</p>
+                                <p data-i18n="faq.q5Body">The result appears immediately on your screen upon completion of the wheel spin in an animated celebration modal with your unique claim voucher code.</p>
                             </div>
                         </div>
                     </div>
 
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>How can I claim my prize?</span>
+                            <span data-i18n="faq.q6Title">How can I claim my prize?</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>When the winning screen appears, click "CLAIM YOUR PRIZE" to display your unique claim voucher. You can copy the code and follow the simple on-screen instructions or present it to our support concierge.</p>
+                                <p data-i18n="faq.q6Body">When the winning screen appears, click "CLAIM YOUR PRIZE" to display your unique claim voucher. You can copy the code and follow the simple on-screen instructions or present it to our support concierge.</p>
                             </div>
                         </div>
                     </div>
 
                     <div class="accordion-item">
                         <button class="accordion-trigger" type="button" aria-expanded="false">
-                            <span>When will winners be announced?</span>
+                            <span data-i18n="faq.q7Title">When will winners be announced?</span>
                             <span class="accordion-icon">▼</span>
                         </button>
                         <div class="accordion-body">
                             <div class="accordion-content">
-                                <p>Instant winners are notified on the spot! Full consolidated lists of major prize recipients are continuously updated on our live Winners section throughout the campaign.</p>
+                                <p data-i18n="faq.q7Body">Instant winners are notified on the spot! Full consolidated lists of major prize recipients are continuously updated on our live Winners section throughout the campaign.</p>
                             </div>
                         </div>
                     </div>
@@ -639,8 +643,8 @@
 
             <!-- WINNER STATE -->
             <div id="modalWinnerState">
-                <h3 class="winner-badge-header">CONGRATULATIONS! 🎉</h3>
-                <div class="winner-sub-eyebrow">YOU WON</div>
+                <h3 class="winner-badge-header" data-i18n="modal.congrats">CONGRATULATIONS! 🎉</h3>
+                <div class="winner-sub-eyebrow" data-i18n="modal.youWon">YOU WON</div>
 
                 <div class="prize-showcase-circle">
                     <span id="modalPrizeIcon">🏆</span>
@@ -653,17 +657,17 @@
                 </p>
 
                 <div class="claim-code-preview">
-                    <span class="code-label">Claim Voucher Code:</span>
+                    <span class="code-label" data-i18n="modal.claimCodeLabel">Claim Voucher Code:</span>
                     <span id="modalClaimCode" class="code-value">WIN-8849-GRAND</span>
                 </div>
 
                 <div class="modal-button-group">
                     <button id="btnClaimPrize" class="btn-primary" type="button">
-                        <span>CLAIM YOUR PRIZE</span>
+                        <span data-i18n="modal.btnClaim">CLAIM YOUR PRIZE</span>
                         <span>🎁</span>
                     </button>
                     <button id="btnSpinAnother" class="btn-secondary" type="button">
-                        <span>🔄 SPIN WITH ANOTHER NUMBER</span>
+                        <span data-i18n="modal.btnSpinAnother">🔄 SPIN WITH ANOTHER NUMBER</span>
                     </button>
                 </div>
             </div>
@@ -671,13 +675,13 @@
             <!-- NON-WINNER STATE (FALLBACK) -->
             <div id="modalNonWinnerState" style="display: none;">
                 <div class="non-winner-icon">✨</div>
-                <h2 class="non-winner-title">SPECIAL REWARD ENTRY!</h2>
-                <p class="non-winner-message">
+                <h2 class="non-winner-title" data-i18n="modal.nonWinTitle">SPECIAL REWARD ENTRY!</h2>
+                <p class="non-winner-message" data-i18n="modal.nonWinMsg">
                     Thank you for participating! Your entry ticket has been entered into the Grand Finale community raffle.
                 </p>
                 <div class="modal-button-group">
                     <button id="btnNonWinnerHome" class="btn-primary" type="button">
-                        <span>BACK TO HOME</span>
+                        <span data-i18n="modal.backHome">BACK TO HOME</span>
                     </button>
                 </div>
             </div>
@@ -691,37 +695,37 @@
             <button id="btnCloseClaimModal" class="modal-close-btn" type="button" aria-label="Close">✕</button>
             
             <div style="font-size:2.5rem; margin-bottom:0.5rem;">🎉</div>
-            <h2 style="font-size:1.8rem; margin-bottom:0.5rem; color:#FFFFFF;">Prize Claim Pass</h2>
-            <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:1.5rem;">
+            <h2 style="font-size:1.8rem; margin-bottom:0.5rem; color:#FFFFFF;" data-i18n="claim.title">Prize Claim Pass</h2>
+            <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:1.5rem;" data-i18n="claim.desc">
                 Present or save this digital voucher to verify and dispatch your prize.
             </p>
 
             <div class="claim-voucher-card">
                 <div class="voucher-row">
-                    <span class="v-label">Voucher Code:</span>
+                    <span class="v-label" data-i18n="claim.codeLabel">Voucher Code:</span>
                     <span id="claimVoucherCode" class="v-val text-gradient-gold">WIN-9921-VIP</span>
                 </div>
                 <div class="voucher-row">
-                    <span class="v-label">Participant:</span>
+                    <span class="v-label" data-i18n="claim.participantLabel">Participant:</span>
                     <span id="claimParticipantName" class="v-val">Alex Morgan</span>
                 </div>
                 <div class="voucher-row">
-                    <span class="v-label">Prize Allotted:</span>
+                    <span class="v-label" data-i18n="claim.prizeLabel">Prize Allotted:</span>
                     <span id="claimPrizeName" class="v-val">Studio Acoustic Pro</span>
                 </div>
                 <div class="voucher-row">
                     <span class="v-label">Status:</span>
-                    <span class="v-val" style="color:var(--emerald);">● Verified &amp; Reserved</span>
+                    <span class="v-val" style="color:var(--emerald);" data-i18n="claim.statusVal">● Verified &amp; Reserved</span>
                 </div>
             </div>
 
             <div class="modal-button-group">
                 <button id="btnCopyClaimCode" class="btn-primary" type="button">
-                    <span>COPY CLAIM CODE</span>
+                    <span data-i18n="claim.btnCopy">COPY CLAIM CODE</span>
                     <span>📋</span>
                 </button>
                 <button class="btn-secondary" type="button" onclick="window.print()">
-                    <span>PRINT VOUCHER</span>
+                    <span data-i18n="claim.btnPrint">PRINT VOUCHER</span>
                     <span>🖨️</span>
                 </button>
             </div>
@@ -737,35 +741,35 @@
                         <span class="brand-mark">✦</span>
                         <span class="brand-text">RS Mobile <span class="brand-year">Seoni</span></span>
                     </a>
-                    <p class="footer-brand-desc">
+                    <p class="footer-brand-desc" data-i18n="footer.desc">
                         A modern, interactive and provably fair promotional lucky draw campaign platform by RS Mobile Seoni. Enter, play, and discover next-generation rewards.
                     </p>
                 </div>
 
                 <div>
-                    <h4 class="footer-heading">Quick Links</h4>
+                    <h4 class="footer-heading" data-i18n="footer.quickLinks">Quick Links</h4>
                     <ul class="footer-links">
-                        <li><a href="#hero">Home</a></li>
-                        <li><a href="#howItWorks">How It Works</a></li>
-                        <li><a href="#participate">Participate Now</a></li>
-                        <li><a href="#drawGame">The Lucky Draw</a></li>
-                        <li><a href="#prizes">Prize Catalog</a></li>
+                        <li><a href="#hero" data-i18n="nav.home">Home</a></li>
+                        <li><a href="#howItWorks" data-i18n="nav.howItWorks">How It Works</a></li>
+                        <li><a href="#participate" data-i18n="form.submitBtn">Participate Now</a></li>
+                        <li><a href="#drawGame" data-i18n="nav.luckyDraw">The Lucky Draw</a></li>
+                        <li><a href="#prizes" data-i18n="nav.prizes">Prize Catalog</a></li>
                     </ul>
                 </div>
 
                 <div>
-                    <h4 class="footer-heading">Legal &amp; Rules</h4>
+                    <h4 class="footer-heading" data-i18n="footer.legalRules">Legal &amp; Rules</h4>
                     <ul class="footer-links">
-                        <li><a href="#terms">Terms &amp; Conditions</a></li>
-                        <li><a href="#terms">Privacy Policy</a></li>
-                        <li><a href="#faqs">Frequently Asked Questions</a></li>
-                        <li><a href="#winners">Winners Roster</a></li>
-                        <li><a href="/admin/" style="opacity: 0.65;">🔐 Staff Admin Portal</a></li>
+                        <li><a href="#terms" data-i18n="terms.title">Terms &amp; Conditions</a></li>
+                        <li><a href="#terms" data-i18n="footer.privacy">Privacy Policy</a></li>
+                        <li><a href="#faqs" data-i18n="faq.title">Frequently Asked Questions</a></li>
+                        <li><a href="#winners" data-i18n="nav.winners">Winners Roster</a></li>
+                        <li><a href="/admin/" style="opacity: 0.65;" data-i18n="footer.adminPortal">🔐 Staff Admin Portal</a></li>
                     </ul>
                 </div>
 
                 <div>
-                    <h4 class="footer-heading">Contact Concierge</h4>
+                    <h4 class="footer-heading" data-i18n="footer.contact">Contact Concierge</h4>
                     <ul class="footer-links" style="margin-bottom: 1.2rem;">
                         <li><a href="mailto:support@rsmobileseoni.com">support@rsmobileseoni.com</a></li>
                         <li><a href="tel:919876543210">+91 RS Mobile Seoni</a></li>
@@ -780,8 +784,8 @@
             </div>
 
             <div class="footer-bottom">
-                <div>© 2026 RS Mobile Seoni. All Rights Reserved.</div>
-                <div>Concept &amp; Mechanics: Enter → Play → Win</div>
+                <div data-i18n="footer.copyright">© 2026 RS Mobile Seoni. All Rights Reserved.</div>
+                <div data-i18n="footer.mechanics">Concept &amp; Mechanics: Enter → Play → Win</div>
             </div>
         </div>
     </footer>
@@ -791,6 +795,7 @@
     <script src="assets/js/audio-synth.js"></script>
     <script src="assets/js/confetti-engine.js"></script>
     <script src="assets/js/lucky-wheel.js"></script>
+    <script src="assets/js/i18n.js"></script>
     <script src="assets/js/app.js"></script>
 </body>
 </html>

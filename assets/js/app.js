@@ -5,6 +5,14 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+    function tr(key, vars) {
+        return window.I18N ? window.I18N.t(key, vars) : key;
+    }
+
+    if (window.I18N) {
+        window.I18N.init();
+    }
+
     function normalizeMobile(raw) {
         let digits = String(raw || '').replace(/[^0-9]/g, '');
         if (digits.length === 12 && digits.startsWith('91')) {
@@ -152,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
             elements.soundIcon.textContent = enabled ? '🔊' : '🔇';
         }
         if (elements.soundStatusText) {
-            elements.soundStatusText.textContent = enabled ? 'Sound On' : 'Sound Off';
+            elements.soundStatusText.textContent = enabled ? tr('sound.on') : tr('sound.off');
         }
     }
 
@@ -200,12 +208,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (elements.secondsEl) elements.secondsEl.textContent = '00';
 
                 if (elements.campaignStatusBadge) {
-                    elements.campaignStatusBadge.innerHTML = '<span class="status-dot closed"></span> CAMPAIGN CLOSED';
+                    elements.campaignStatusBadge.innerHTML = tr('countdown.closedHtml');
                     elements.campaignStatusBadge.classList.add('badge-closed');
                 }
 
                 state.isCampaignClosed = true;
-                disableParticipationAndDraw("Campaign has ended. Thank you for your interest!");
+                disableParticipationAndDraw(tr('alert.campaignClosed'));
                 return;
             }
 
@@ -227,14 +235,14 @@ document.addEventListener('DOMContentLoaded', () => {
     function disableParticipationAndDraw(reason) {
         if (elements.submitBtn) {
             elements.submitBtn.disabled = true;
-            elements.submitBtn.textContent = 'CAMPAIGN CLOSED';
+            elements.submitBtn.textContent = tr('game.statusClosed');
         }
         if (elements.drawNowBtn) {
             elements.drawNowBtn.disabled = true;
             elements.drawNowBtn.classList.add('disabled-btn');
         }
         if (elements.drawHubStatus) {
-            elements.drawHubStatus.textContent = 'CAMPAIGN CLOSED';
+            elements.drawHubStatus.textContent = tr('game.statusClosed');
         }
         if (elements.gameNotice) {
             elements.gameNotice.textContent = reason;
@@ -254,10 +262,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     elements.drawNowBtn.classList.add('spinning');
                 }
                 if (elements.drawHubStatus) {
-                    elements.drawHubStatus.textContent = 'SPINNING...';
+                    elements.drawHubStatus.textContent = tr('game.statusSpinning');
                 }
                 if (elements.gameNotice) {
-                    elements.gameNotice.textContent = 'The draw is in progress. Good luck!';
+                    elements.gameNotice.textContent = tr('game.noticeSpinning');
                 }
             },
             onSpinComplete: (prize) => {
@@ -287,13 +295,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     elements.drawNowBtn.classList.remove('spinning');
                     elements.drawNowBtn.disabled = true;
                     elements.drawNowBtn.classList.add('disabled-btn');
-                    elements.drawNowBtn.innerHTML = '<span>DRAW</span><span>DONE</span><span class="hub-subtext">COMPLETED</span>';
+                    elements.drawNowBtn.innerHTML = tr('game.doneBtnHtml');
                 }
                 if (elements.drawHubStatus) {
-                    elements.drawHubStatus.textContent = 'DRAW COMPLETED';
+                    elements.drawHubStatus.textContent = tr('game.statusCompleted');
                 }
                 if (elements.gameNotice) {
-                    elements.gameNotice.textContent = 'Congratulations! You have completed your lucky draw turn.';
+                    elements.gameNotice.textContent = tr('game.noticeDone');
                 }
 
                 // Show Result Modal with Suspense
@@ -355,27 +363,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (mobileSpun) {
                 if (elements.gameNotice) {
-                    elements.gameNotice.textContent = `Entry for ${state.participant.mobile} is already completed. Want to test another number? Click "Spin with another number" below.`;
+                    elements.gameNotice.textContent = tr('game.noticeAlreadySpun', { mobile: state.participant.mobile });
                 }
                 if (elements.drawHubStatus) {
-                    elements.drawHubStatus.textContent = 'DRAW COMPLETED';
+                    elements.drawHubStatus.textContent = tr('game.statusCompleted');
                 }
                 if (elements.drawNowBtn) {
                     elements.drawNowBtn.disabled = true;
                     elements.drawNowBtn.classList.add('disabled-btn');
-                    elements.drawNowBtn.innerHTML = '<span>DRAW</span><span>DONE</span><span class="hub-subtext">COMPLETED</span>';
+                    elements.drawNowBtn.innerHTML = tr('game.doneBtnHtml');
                 }
             } else {
                 if (elements.gameNotice) {
-                    elements.gameNotice.textContent = 'Your entry is verified! Click "DRAW NOW" in the center of the wheel to play.';
+                    elements.gameNotice.textContent = tr('game.noticeReady');
                 }
                 if (elements.drawHubStatus) {
-                    elements.drawHubStatus.textContent = 'READY TO DRAW';
+                    elements.drawHubStatus.textContent = tr('game.statusReady');
                 }
                 if (elements.drawNowBtn) {
                     elements.drawNowBtn.disabled = false;
                     elements.drawNowBtn.classList.remove('disabled-btn', 'spinning');
-                    elements.drawNowBtn.innerHTML = '<span>DRAW</span><span>NOW</span><span class="hub-subtext">TAP TO SPIN</span>';
+                    elements.drawNowBtn.innerHTML = tr('game.drawBtnHtml');
                 }
             }
         } else {
@@ -383,15 +391,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 elements.participantBadge.style.display = 'none';
             }
             if (elements.gameNotice) {
-                elements.gameNotice.textContent = 'Please enter your details in the participation form above to unlock the lucky draw.';
+                elements.gameNotice.textContent = tr('game.noticeGuest');
             }
             if (elements.drawHubStatus) {
-                elements.drawHubStatus.textContent = 'READY TO DRAW';
+                elements.drawHubStatus.textContent = tr('game.statusReady');
             }
             if (elements.drawNowBtn) {
                 elements.drawNowBtn.disabled = false;
                 elements.drawNowBtn.classList.remove('disabled-btn', 'spinning');
-                elements.drawNowBtn.innerHTML = '<span>DRAW</span><span>NOW</span><span class="hub-subtext">TAP TO SPIN</span>';
+                elements.drawNowBtn.innerHTML = tr('game.drawBtnHtml');
             }
         }
     }
@@ -403,7 +411,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (window.soundEngine) window.soundEngine.playClick();
 
             if (state.isCampaignClosed) {
-                showFormAlert('The campaign has closed. Thank you for your interest!', 'error');
+                showFormAlert(tr('alert.campaignClosed'), 'error');
                 return;
             }
 
@@ -420,20 +428,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Name Validation (At least 2 letters)
             if (!name || name.length < 2) {
-                setInputError(elements.fullNameInput, 'Please enter your full name (minimum 2 characters).');
+                setInputError(elements.fullNameInput, tr('alert.nameError'));
                 hasError = true;
             }
 
             // Mobile Validation (10 digits, handles +91 and leading 0)
             const cleanMobile = normalizeMobile(mobile);
             if (!cleanMobile || cleanMobile.length !== 10) {
-                setInputError(elements.mobileInput, 'Please enter a valid 10-digit mobile number.');
+                setInputError(elements.mobileInput, tr('alert.mobileError'));
                 hasError = true;
             }
 
             // Bill No Validation
             if (elements.billNoInput && !billNo) {
-                setInputError(elements.billNoInput, 'Please enter your Bill No.');
+                setInputError(elements.billNoInput, tr('alert.billError'));
                 hasError = true;
             }
 
@@ -467,16 +475,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Visual feedback on submit button
             elements.submitBtn.disabled = true;
-            elements.submitBtn.innerHTML = '<span class="spinner-inline"></span> VERIFYING ENTRY PASS...';
+            elements.submitBtn.innerHTML = `<span class="spinner-inline"></span> ${tr('form.verifyingPass')}`;
 
             setTimeout(() => {
                 elements.submitBtn.disabled = false;
-                elements.submitBtn.textContent = 'PARTICIPATE NOW';
+                elements.submitBtn.textContent = tr('form.submitBtn');
 
                 if (alreadySpun) {
-                    showFormAlert(`Welcome back, ${name}! Mobile ${cleanMobile} has already used its lucky draw entry. You can review your prize below.`, 'error');
+                    showFormAlert(tr('alert.welcomeBack', { name, mobile: cleanMobile }), 'error');
                 } else {
-                    showFormAlert(`Registration successful! Welcome, ${name}. Your ticket #${ticketId} has been unlocked.`, 'success');
+                    showFormAlert(tr('alert.regSuccess', { name, ticket: ticketId }), 'success');
                 }
 
                 // Update UI badge
@@ -531,7 +539,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (window.soundEngine) window.soundEngine.playClick();
 
             if (state.isCampaignClosed) {
-                alert("The campaign has ended. Thank you for your participation!");
+                alert(tr('alert.campaignEndedModal'));
                 return;
             }
 
@@ -550,7 +558,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         card.classList.add('pulse-highlight');
                         setTimeout(() => card.classList.remove('pulse-highlight'), 1800);
                     }
-                    showFormAlert('Please complete your registration first to unlock your lucky draw entry!', 'error');
+                    showFormAlert(tr('alert.registerFirst'), 'error');
                 }
                 return;
             }
@@ -560,7 +568,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (state.lastPrizeWon) {
                     showResultModal(state.lastPrizeWon);
                 } else {
-                    alert("You have already used your lucky draw entry. Thank you for participating!");
+                    alert(tr('alert.alreadyUsed'));
                 }
                 return;
             }
@@ -569,6 +577,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const configEndpoint = typeof CAMPAIGN_CONFIG !== 'undefined' ? CAMPAIGN_CONFIG.apiEndpoint : '';
             const workerUrl = configEndpoint || localStorage.getItem('rsm_worker_url') || '';
             let targetPrizeId = state.forcedPrizeId || null;
+            let customPrizeOverride = null;
             state.forcedPrizeId = null;
             state.serverClaimCode = null;
             state.alreadySavedOnServer = false;
@@ -577,7 +586,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 state.isRequestingSpin = true;
                 elements.drawNowBtn.disabled = true;
                 if (elements.drawHubStatus) {
-                    elements.drawHubStatus.textContent = 'VERIFYING...';
+                    elements.drawHubStatus.textContent = tr('game.statusVerifying');
                 }
 
                 try {
@@ -594,26 +603,56 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                     const data = await res.json();
 
+                    if (res.status === 409 || (data && data.outOfStock)) {
+                        elements.drawNowBtn.disabled = false;
+                        if (elements.drawHubStatus) {
+                            elements.drawHubStatus.textContent = tr('game.statusReady');
+                        }
+                        if (elements.gameNotice) {
+                            elements.gameNotice.textContent = tr('alert.outOfStock');
+                        }
+                        alert(tr('alert.outOfStock'));
+                        state.isRequestingSpin = false;
+                        return;
+                    }
+
                     if (data && data.success) {
+                        const matchedConfigPrize = PRIZE_CONFIG.find(p => p.id === data.prizeId) || PRIZE_CONFIG.find(p => p.name === data.prizeWon);
+                        const customPrize = matchedConfigPrize || {
+                            id: data.prizeId || 'custom_prize',
+                            name: data.prizeWon || 'Special Reward',
+                            shortName: data.prizeShortName || data.prizeWon || 'Reward',
+                            tier: data.prizeTier || 'reward',
+                            badge: data.prizeBadge || 'Official Gift',
+                            description: data.prizeDescription || `Congratulations! You have won ${data.prizeWon}!`,
+                            accentColor: '#00F2FE',
+                            glowColor: 'rgba(0, 242, 254, 0.45)',
+                            icon: 'gift',
+                            isWinner: true,
+                            congratulationText: `Congratulations! You have won ${data.prizeWon}!`
+                        };
+
                         if (data.alreadySpun) {
-                            const wonPrize = PRIZE_CONFIG.find(p => p.id === data.prizeId) || PRIZE_CONFIG.find(p => p.name === data.prizeWon) || PRIZE_CONFIG[1];
                             state.hasSpun = true;
-                            state.lastPrizeWon = wonPrize;
+                            state.lastPrizeWon = customPrize;
                             markMobileSpun(
                                 state.participant.mobile,
-                                wonPrize,
+                                customPrize,
                                 data.ticketId || state.participant.ticketId,
                                 state.participant.fullName,
                                 data.claimCode,
                                 state.participant.billNo
                             );
                             updateParticipantStatusUI();
-                            showResultModal(wonPrize, data.claimCode);
+                            showResultModal(customPrize, data.claimCode);
                             state.isRequestingSpin = false;
                             return;
                         }
 
                         targetPrizeId = data.prizeId;
+                        if (!matchedConfigPrize) {
+                            customPrizeOverride = customPrize;
+                        }
                         state.serverClaimCode = data.claimCode || null;
                         state.alreadySavedOnServer = true;
                     }
@@ -626,7 +665,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Start Wheel Spin
             if (luckyWheel) {
-                luckyWheel.spin(targetPrizeId);
+                luckyWheel.spin(targetPrizeId, customPrizeOverride);
             }
         });
     }
@@ -737,7 +776,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (elements.fullNameInput) {
                 elements.fullNameInput.focus();
             }
-            showFormAlert('Ready for next spin! Enter new participant name and mobile number.', 'success');
+            showFormAlert(tr('alert.readyNext'), 'success');
         });
     }
     if (elements.btnNonWinnerHome) {
@@ -785,7 +824,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (navigator.clipboard && code) {
                 navigator.clipboard.writeText(code).then(() => {
                     const originalText = elements.btnCopyClaimCode.textContent;
-                    elements.btnCopyClaimCode.textContent = 'COPIED TO CLIPBOARD! ✓';
+                    elements.btnCopyClaimCode.textContent = tr('claim.copied');
                     setTimeout(() => {
                         elements.btnCopyClaimCode.textContent = originalText;
                     }, 2200);
@@ -819,14 +858,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${visualContent}
                 </div>
                 <div class="prize-card-content">
-                    <div class="prize-value-tag">${prize.value} Value</div>
+                    <div class="prize-value-tag">${prize.value} ${tr('prizes.valueSuffix')}</div>
                     <h3 class="prize-card-title">${prize.name}</h3>
                     <p class="prize-card-desc">${prize.description}</p>
                 </div>
                 <div class="prize-card-footer">
                     <span class="prize-category-tag">${prize.category}</span>
                     <span class="prize-status-indicator">
-                        <span class="dot-pulse" style="background:${prize.accentColor};"></span> Verified
+                        <span class="dot-pulse" style="background:${prize.accentColor};"></span> ${tr('prizes.verified')}
                     </span>
                 </div>
             `;
@@ -853,6 +892,7 @@ document.addEventListener('DOMContentLoaded', () => {
         RECENT_WINNERS_DATA.forEach(w => {
             const wCard = document.createElement('div');
             wCard.className = `winner-card tier-${w.tier || 'special'}`;
+            const timeLabel = window.I18N ? window.I18N.translateTime(w.time) : w.time;
             wCard.innerHTML = `
                 <div class="winner-card-header">
                     <div class="winner-avatar">${w.name.charAt(0)}</div>
@@ -862,12 +902,21 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </div>
                 <div class="winner-prize-banner">
-                    <span class="winner-prize-label">Won:</span>
+                    <span class="winner-prize-label">${tr('winners.wonLabel')}</span>
                     <span class="winner-prize-name">${w.prize}</span>
                 </div>
-                <div class="winner-timestamp">⏱️ ${w.time}</div>
+                <div class="winner-timestamp">⏱️ ${timeLabel}</div>
             `;
             elements.winnersGrid.appendChild(wCard);
+        });
+    }
+
+    if (window.I18N) {
+        window.I18N.onChange(() => {
+            updateSoundUI();
+            updateParticipantStatusUI();
+            renderPrizesShowcase();
+            renderWinnersShowcase();
         });
     }
 

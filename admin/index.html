@@ -714,6 +714,221 @@
             border: 1px solid rgba(148, 163, 184, 0.25);
         }
 
+        /* Product Inventory & Winner History Sections */
+        .section-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 1.75rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .section-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.25rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .section-card-title {
+            font-family: var(--font-heading);
+            font-size: 1.3rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .section-card-sub {
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .backend-rule-note {
+            background: rgba(0, 242, 254, 0.08);
+            border: 1px solid rgba(0, 242, 254, 0.25);
+            color: var(--cyan);
+            border-radius: var(--radius-md);
+            padding: 0.7rem 1rem;
+            font-size: 0.82rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .qty-control {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 0.2rem 0.3rem;
+        }
+
+        .btn-qty {
+            width: 26px;
+            height: 26px;
+            border-radius: 7px;
+            border: 1px solid var(--border-subtle);
+            background: rgba(255, 255, 255, 0.08);
+            color: #FFFFFF;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .btn-qty:hover:not(:disabled) {
+            background: var(--cyan);
+            color: #060813;
+        }
+
+        .btn-qty:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .qty-input {
+            width: 48px;
+            background: transparent;
+            border: none;
+            color: #FFFFFF;
+            text-align: center;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        .inline-mobile-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex-wrap: nowrap;
+        }
+
+        .inline-mobile-input {
+            width: 128px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 0.35rem 0.55rem;
+            color: #FFFFFF;
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            outline: none;
+        }
+
+        .inline-mobile-input:focus {
+            border-color: var(--cyan);
+        }
+
+        .btn-sm {
+            padding: 0.35rem 0.65rem;
+            font-size: 0.75rem;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid var(--border-subtle);
+            background: rgba(255, 255, 255, 0.06);
+            color: #FFFFFF;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+
+        .btn-sm:hover {
+            border-color: var(--cyan);
+            background: rgba(0, 242, 254, 0.15);
+        }
+
+        .btn-sm.save {
+            background: rgba(255, 184, 0, 0.16);
+            border-color: rgba(255, 184, 0, 0.45);
+            color: var(--gold);
+        }
+
+        .btn-sm.save:hover {
+            background: var(--gold);
+            color: #060813;
+        }
+
+        .btn-sm.danger {
+            background: rgba(255, 118, 117, 0.14);
+            border-color: rgba(255, 118, 117, 0.35);
+            color: var(--coral);
+        }
+
+        .btn-sm.danger:hover {
+            background: var(--coral);
+            color: #060813;
+        }
+
+        .toggle-pill {
+            padding: 0.25rem 0.7rem;
+            border-radius: var(--radius-full);
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid;
+            transition: var(--transition);
+        }
+
+        .toggle-pill.enabled {
+            background: rgba(0, 245, 160, 0.14);
+            border-color: rgba(0, 245, 160, 0.35);
+            color: var(--emerald);
+        }
+
+        .toggle-pill.disabled {
+            background: rgba(255, 118, 117, 0.14);
+            border-color: rgba(255, 118, 117, 0.35);
+            color: var(--coral);
+        }
+
+        .scope-tag {
+            display: inline-block;
+            font-size: 0.68rem;
+            padding: 0.12rem 0.45rem;
+            border-radius: 4px;
+            font-weight: 700;
+            margin-top: 0.25rem;
+            background: rgba(0, 242, 254, 0.12);
+            color: var(--cyan);
+        }
+
+        .scope-tag.backend-only {
+            background: rgba(181, 55, 242, 0.15);
+            color: var(--purple);
+        }
+
+        .modal-card.modal-wide {
+            max-width: 620px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        @media (max-width: 640px) {
+            .form-grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .section-card {
+                padding: 1.25rem;
+            }
+        }
+
         /* Responsive Breakpoints */
         @media (max-width: 1024px) {
             .stats-grid {
@@ -804,6 +1019,90 @@
         </div>
     </div>
 
+    <!-- ADD / EDIT PRODUCT MODAL -->
+    <div id="productModal" class="modal-overlay">
+        <div class="modal-card modal-wide">
+            <div class="modal-header">
+                <h2 id="productModalTitle" class="modal-title">📦 Add Backend Product</h2>
+                <p class="modal-desc">Manage backend prize configuration, stock quantity, and assigned mobile number.</p>
+            </div>
+            <form id="productForm">
+                <input type="hidden" id="prodEditKey" value="">
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label" for="prodName">Product Name *</label>
+                        <input type="text" id="prodName" class="form-input" placeholder="e.g. Boat Neckband Pro" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="prodShortName">Short Name *</label>
+                        <input type="text" id="prodShortName" class="form-input" placeholder="e.g. Neckband Pro" required>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label" for="prodCategory">Category</label>
+                        <input type="text" id="prodCategory" class="form-input" placeholder="e.g. Special Gift" value="Special Gift">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="prodTier">Tier</label>
+                        <select id="prodTier" class="form-input">
+                            <option value="grand">Grand</option>
+                            <option value="premium">Premium</option>
+                            <option value="special">Special</option>
+                            <option value="reward" selected>Reward</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label" for="prodValue">Display Value</label>
+                        <input type="text" id="prodValue" class="form-input" placeholder="e.g. ₹1,499">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="prodBadge">Badge Label</label>
+                        <input type="text" id="prodBadge" class="form-input" placeholder="e.g. Assured Gift" value="Assured Gift">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label" for="prodQuantity">Stock Quantity *</label>
+                        <input type="number" id="prodQuantity" class="form-input" min="0" value="10" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="prodWeight">Spin Weight (Probability)</label>
+                        <input type="number" id="prodWeight" class="form-input" min="1" value="10" required>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label" for="prodAssignedMobile">Assigned Mobile Number (Optional)</label>
+                        <input type="tel" id="prodAssignedMobile" class="form-input" placeholder="10-digit mobile (optional)">
+                    </div>
+                    <div class="form-group" style="display:flex; align-items:center; gap:0.6rem; padding-top:1.7rem;">
+                        <input type="checkbox" id="prodEnabled" checked style="width:18px; height:18px; cursor:pointer;">
+                        <label class="form-label" for="prodEnabled" style="margin:0; cursor:pointer;">Product Enabled (Active)</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="prodDescription">Description</label>
+                    <input type="text" id="prodDescription" class="form-input" placeholder="Short gift description shown on win modal">
+                </div>
+
+                <div id="productModalAlert" class="special-alert"></div>
+
+                <div class="modal-actions">
+                    <button type="button" id="btnCloseProductModal" class="btn btn-outline">Cancel</button>
+                    <button type="submit" id="btnSubmitProduct" class="btn btn-gold">💾 Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Header Navigation -->
     <header class="admin-nav">
         <div class="nav-container">
@@ -850,9 +1149,9 @@
             </div>
 
             <div class="stat-card">
-                <div class="stat-label">Accessories Won</div>
-                <div id="statAccessories" class="stat-value">0</div>
-                <div class="stat-icon">🎁</div>
+                <div class="stat-label">Available Stock Units</div>
+                <div id="statAvailableStock" class="stat-value">0</div>
+                <div class="stat-icon">📦</div>
             </div>
         </section>
 
@@ -915,6 +1214,83 @@
                         </tbody>
                     </table>
                 </div>
+            </div>
+        </section>
+
+        <!-- Product Inventory & Mobile Assignment Section -->
+        <section class="section-card" id="productInventorySection">
+            <div class="section-card-header">
+                <div>
+                    <h2 class="section-card-title">📦 Product Inventory &amp; Mobile Assignment</h2>
+                    <p class="section-card-sub">Manage stock quantities, enable/disable products, add/remove backend products, and assign specific winner mobile numbers per product.</p>
+                </div>
+                <button id="btnAddProduct" type="button" class="btn btn-gold">➕ Add New Product</button>
+            </div>
+
+            <div class="backend-rule-note">
+                ℹ️ <strong>Frontend Display Rule:</strong> Adding, editing, disabling, or removing products here strictly controls backend winner allocation &amp; stock. The frontend Lucky Draw wheel products stay unchanged.
+            </div>
+
+            <div id="inventoryAlert" class="special-alert" style="margin-bottom: 1rem;"></div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Product &amp; Tier</th>
+                            <th>Quantity (Stock)</th>
+                            <th>Assigned Winner Mobile</th>
+                            <th>Availability</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsInventoryBody">
+                        <tr>
+                            <td colspan="5" class="empty-leads-notice" style="padding: 2rem;">
+                                Loading backend product inventory...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Winner History Section -->
+        <section class="section-card" id="winnerHistorySection">
+            <div class="section-card-header">
+                <div>
+                    <h2 class="section-card-title">🏅 Winner History</h2>
+                    <p class="section-card-sub">Complete record of winners, won products, assigned mobile numbers, winner statuses, and timestamps.</p>
+                </div>
+                <div class="filter-group">
+                    <select id="winnerHistoryFilter" class="select-filter">
+                        <option value="all">All Winner Records</option>
+                        <option value="assigned">Assigned Winners Only</option>
+                        <option value="random">Default Pool Winners</option>
+                        <option value="pending">Pending Assignments</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Winner Mobile</th>
+                            <th>Product Won</th>
+                            <th>Assigned Mobile</th>
+                            <th>Winner Status</th>
+                            <th>Winning Date &amp; Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="winnerHistoryBody">
+                        <tr>
+                            <td colspan="5" class="empty-leads-notice" style="padding: 2rem;">
+                                Loading winner history...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </section>
 
@@ -1187,6 +1563,8 @@
                     showSpecialAlert(`Success! iPhone 16 Pro assigned to +91 ${data.mobile}.`, 'success');
                     specialWinnerMobile.value = '';
                     fetchSpecialWinner();
+                    fetchProducts();
+                    fetchWinnerHistory();
                 } else {
                     showSpecialAlert(data.error || 'Failed to save winner mobile number.', 'error');
                 }
@@ -1210,6 +1588,8 @@
                 if (res.ok && data.success) {
                     showSpecialAlert('Configured winner removed. No user can win iPhone 16 Pro until you set a new number.', 'success');
                     fetchSpecialWinner();
+                    fetchProducts();
+                    fetchWinnerHistory();
                 } else {
                     showSpecialAlert(data.error || 'Failed to remove special winner.', 'error');
                 }
@@ -1306,12 +1686,398 @@
 
             const techCount = leads.filter(l => {
                 const name = (l.prizeWon || '').toLowerCase();
-                return name.includes('jio') || name.includes('phone') || name.includes('watch') || name.includes('grand');
+                return name.includes('jio') || name.includes('phone') || name.includes('watch') || name.includes('grand') || name.includes('iphone');
             }).length;
             document.getElementById('statTechPrizes').textContent = techCount;
+        }
 
-            const accessoriesCount = leads.length - techCount;
-            document.getElementById('statAccessories').textContent = Math.max(0, accessoriesCount);
+        // 3B. Product Inventory & Mobile Assignment Logic
+        let allProducts = [];
+        const inventoryAlert = document.getElementById('inventoryAlert');
+        const productModal = document.getElementById('productModal');
+        const productForm = document.getElementById('productForm');
+        const productModalAlert = document.getElementById('productModalAlert');
+
+        function showInventoryAlert(msg, type) {
+            inventoryAlert.textContent = msg;
+            inventoryAlert.className = `special-alert ${type}`;
+            setTimeout(() => {
+                if (inventoryAlert.textContent === msg) {
+                    inventoryAlert.className = 'special-alert';
+                }
+            }, 4000);
+        }
+
+        async function fetchProducts() {
+            if (!d1WorkerUrl || !getAdminKey()) return;
+            try {
+                const res = await fetch(`${d1WorkerUrl}/api/admin/products`, {
+                    headers: { 'X-Admin-Key': getAdminKey() }
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data.success && Array.isArray(data.products)) {
+                    allProducts = data.products;
+                    renderProductsInventory(allProducts);
+                    const totalStock = allProducts
+                        .filter(p => Number(p.isEnabled) === 1)
+                        .reduce((sum, p) => sum + Math.max(0, Number(p.quantity) || 0), 0);
+                    document.getElementById('statAvailableStock').textContent = totalStock;
+                }
+            } catch (err) {
+                console.warn('Products fetch failed:', err);
+            }
+        }
+
+        function renderProductsInventory(products) {
+            const tbody = document.getElementById('productsInventoryBody');
+            if (!products || products.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="empty-leads-notice" style="padding: 2rem;">
+                            No products configured in backend inventory.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = products.map(p => {
+                const qty = Math.max(0, Number(p.quantity) || 0);
+                const enabled = Number(p.isEnabled) === 1;
+                const key = escapeHtml(p.productKey);
+                const scopeBadge = Number(p.isFrontendWheel) === 1
+                    ? `<span class="scope-tag">Wheel Product</span>`
+                    : `<span class="scope-tag backend-only">Backend Only</span>`;
+                const stockBadge = qty === 0
+                    ? `<span class="status-badge removed" style="color:var(--coral); border-color:rgba(255,118,117,0.4);">Out of Stock</span>`
+                    : '';
+
+                return `
+                    <tr data-product-key="${key}">
+                        <td>
+                            <div class="customer-name">${escapeHtml(p.name)}</div>
+                            <div style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(p.valueText || p.category || '')} • Weight: ${Number(p.weight) || 10}</div>
+                            ${scopeBadge}
+                        </td>
+                        <td>
+                            <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                                <div class="qty-control">
+                                    <button type="button" class="btn-qty" onclick="adjustProductQty('${key}', -1)" ${qty <= 0 ? 'disabled' : ''}>-</button>
+                                    <input type="number" class="qty-input" id="qty_${key}" min="0" value="${qty}" onchange="setProductQty('${key}', this.value)">
+                                    <button type="button" class="btn-qty" onclick="adjustProductQty('${key}', 1)">+</button>
+                                </div>
+                                ${stockBadge}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="inline-mobile-wrap">
+                                <input type="tel" class="inline-mobile-input" id="mob_${key}" value="${escapeHtml(p.assignedMobile || '')}" placeholder="Assign 10 digits">
+                                <button type="button" class="btn-sm save" onclick="saveProductMobile('${key}')">Save</button>
+                                ${p.assignedMobile ? `<button type="button" class="btn-sm danger" onclick="clearProductMobile('${key}')" title="Clear Assigned Mobile">✕</button>` : ''}
+                            </div>
+                        </td>
+                        <td>
+                            <button type="button" class="toggle-pill ${enabled ? 'enabled' : 'disabled'}" onclick="toggleProductEnabled('${key}', ${enabled ? 0 : 1})">
+                                ${enabled ? '● Enabled' : '○ Disabled'}
+                            </button>
+                        </td>
+                        <td>
+                            <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                                <button type="button" class="btn-sm" onclick="openEditProductModal('${key}')">✏️ Edit</button>
+                                <button type="button" class="btn-sm danger" onclick="deleteProduct('${key}', '${escapeHtml(p.name)}')">🗑️ Remove</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function updateProductBackend(payload, successMsg) {
+            if (!d1WorkerUrl || !getAdminKey()) return false;
+            try {
+                const res = await fetch(`${d1WorkerUrl}/api/admin/products`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Admin-Key': getAdminKey()
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    if (successMsg) showInventoryAlert(successMsg, 'success');
+                    await fetchProducts();
+                    fetchSpecialWinner();
+                    fetchWinnerHistory();
+                    return true;
+                } else {
+                    showInventoryAlert(data.error || 'Failed to update product.', 'error');
+                    return false;
+                }
+            } catch (err) {
+                showInventoryAlert('Network error updating product.', 'error');
+                return false;
+            }
+        }
+
+        window.adjustProductQty = (key, delta) => {
+            updateProductBackend({ productKey: key, quantityDelta: delta }, 'Stock quantity updated.');
+        };
+
+        window.setProductQty = (key, val) => {
+            const num = parseInt(val, 10);
+            if (isNaN(num) || num < 0) {
+                showInventoryAlert('Quantity cannot be negative.', 'error');
+                fetchProducts();
+                return;
+            }
+            updateProductBackend({ productKey: key, quantity: num }, 'Stock quantity saved.');
+        };
+
+        window.saveProductMobile = (key) => {
+            const input = document.getElementById(`mob_${key}`);
+            const raw = input ? input.value.trim() : '';
+            if (!raw) {
+                clearProductMobile(key);
+                return;
+            }
+            const clean = normalizeMobile(raw);
+            if (clean.length !== 10) {
+                showInventoryAlert('Please enter a valid 10-digit mobile number.', 'error');
+                return;
+            }
+            updateProductBackend({ productKey: key, assignedMobile: clean }, `Assigned mobile +91 ${clean} saved.`);
+        };
+
+        window.clearProductMobile = (key) => {
+            updateProductBackend({ productKey: key, assignedMobile: '' }, 'Assigned mobile removed.');
+        };
+
+        window.toggleProductEnabled = (key, nextState) => {
+            updateProductBackend({ productKey: key, isEnabled: nextState }, nextState ? 'Product enabled.' : 'Product disabled.');
+        };
+
+        window.deleteProduct = async (key, name) => {
+            if (!confirm(`Remove "${name}" from backend configuration? (Frontend wheel remains unchanged.)`)) return;
+            try {
+                const res = await fetch(`${d1WorkerUrl}/api/admin/products?key=${encodeURIComponent(key)}`, {
+                    method: 'DELETE',
+                    headers: { 'X-Admin-Key': getAdminKey() }
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    showInventoryAlert(`Removed "${name}" from backend configuration.`, 'success');
+                    fetchProducts();
+                    fetchSpecialWinner();
+                } else {
+                    showInventoryAlert(data.error || 'Failed to remove product.', 'error');
+                }
+            } catch (err) {
+                showInventoryAlert('Network error removing product.', 'error');
+            }
+        };
+
+        document.getElementById('btnAddProduct').addEventListener('click', () => {
+            document.getElementById('productModalTitle').textContent = '➕ Add Backend Product';
+            document.getElementById('prodEditKey').value = '';
+            productForm.reset();
+            document.getElementById('prodTier').value = 'reward';
+            document.getElementById('prodCategory').value = 'Special Gift';
+            document.getElementById('prodBadge').value = 'Assured Gift';
+            document.getElementById('prodQuantity').value = '10';
+            document.getElementById('prodWeight').value = '10';
+            document.getElementById('prodEnabled').checked = true;
+            productModalAlert.className = 'special-alert';
+            productModal.classList.add('active');
+        });
+
+        window.openEditProductModal = (key) => {
+            const p = allProducts.find(item => item.productKey === key);
+            if (!p) return;
+            document.getElementById('productModalTitle').textContent = `✏️ Edit Product: ${p.shortName || p.name}`;
+            document.getElementById('prodEditKey').value = p.productKey;
+            document.getElementById('prodName').value = p.name || '';
+            document.getElementById('prodShortName').value = p.shortName || '';
+            document.getElementById('prodCategory').value = p.category || '';
+            document.getElementById('prodTier').value = p.tier || 'reward';
+            document.getElementById('prodValue').value = p.valueText || '';
+            document.getElementById('prodBadge').value = p.badge || '';
+            document.getElementById('prodQuantity').value = Math.max(0, Number(p.quantity) || 0);
+            document.getElementById('prodWeight').value = Math.max(1, Number(p.weight) || 10);
+            document.getElementById('prodAssignedMobile').value = p.assignedMobile || '';
+            document.getElementById('prodEnabled').checked = Number(p.isEnabled) === 1;
+            document.getElementById('prodDescription').value = p.description || '';
+            productModalAlert.className = 'special-alert';
+            productModal.classList.add('active');
+        };
+
+        document.getElementById('btnCloseProductModal').addEventListener('click', () => {
+            productModal.classList.remove('active');
+        });
+
+        productForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const editKey = document.getElementById('prodEditKey').value.trim();
+            const rawMob = document.getElementById('prodAssignedMobile').value.trim();
+            let cleanMob = '';
+            if (rawMob) {
+                cleanMob = normalizeMobile(rawMob);
+                if (cleanMob.length !== 10) {
+                    productModalAlert.textContent = 'Assigned mobile must be 10 digits.';
+                    productModalAlert.className = 'special-alert error';
+                    return;
+                }
+            }
+
+            const payload = {
+                productKey: editKey || undefined,
+                name: document.getElementById('prodName').value.trim(),
+                shortName: document.getElementById('prodShortName').value.trim(),
+                category: document.getElementById('prodCategory').value.trim(),
+                tier: document.getElementById('prodTier').value,
+                valueText: document.getElementById('prodValue').value.trim(),
+                badge: document.getElementById('prodBadge').value.trim(),
+                quantity: Math.max(0, parseInt(document.getElementById('prodQuantity').value, 10) || 0),
+                weight: Math.max(1, parseInt(document.getElementById('prodWeight').value, 10) || 10),
+                assignedMobile: cleanMob,
+                isEnabled: document.getElementById('prodEnabled').checked,
+                description: document.getElementById('prodDescription').value.trim()
+            };
+
+            const btn = document.getElementById('btnSubmitProduct');
+            btn.disabled = true;
+            try {
+                const res = await fetch(`${d1WorkerUrl}/api/admin/products`, {
+                    method: editKey ? 'PUT' : 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Admin-Key': getAdminKey()
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    productModal.classList.remove('active');
+                    showInventoryAlert(data.message || 'Product saved!', 'success');
+                    fetchProducts();
+                    fetchSpecialWinner();
+                    fetchWinnerHistory();
+                } else {
+                    productModalAlert.textContent = data.error || 'Could not save product.';
+                    productModalAlert.className = 'special-alert error';
+                }
+            } catch (err) {
+                productModalAlert.textContent = 'Network error saving product.';
+                productModalAlert.className = 'special-alert error';
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        // 3C. Winner History Section
+        let winnerHistoryData = { history: [], assignments: [] };
+        const winnerHistoryFilter = document.getElementById('winnerHistoryFilter');
+
+        async function fetchWinnerHistory() {
+            if (!d1WorkerUrl || !getAdminKey()) return;
+            try {
+                const res = await fetch(`${d1WorkerUrl}/api/admin/winner-history`, {
+                    headers: { 'X-Admin-Key': getAdminKey() }
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data.success) {
+                    winnerHistoryData = {
+                        history: data.history || [],
+                        assignments: data.assignments || []
+                    };
+                    renderWinnerHistory();
+                }
+            } catch (err) {
+                console.warn('Winner history fetch failed:', err);
+            }
+        }
+
+        function renderWinnerHistory() {
+            const tbody = document.getElementById('winnerHistoryBody');
+            const mode = winnerHistoryFilter ? winnerHistoryFilter.value : 'all';
+
+            let rows = [];
+            if (mode === 'pending') {
+                rows = (winnerHistoryData.assignments || [])
+                    .filter(a => a.status === 'Pending')
+                    .map(a => ({
+                        winnerMobile: a.assignedMobile,
+                        productWon: a.productWon,
+                        assignedMobile: a.assignedMobile,
+                        status: 'Pending Spin',
+                        timestamp: a.configuredAt || '-'
+                    }));
+            } else {
+                const wonRows = (winnerHistoryData.history || []).map(h => ({
+                    winnerMobile: h.winnerMobile,
+                    productWon: h.productWon,
+                    assignedMobile: h.assignedMobile || '',
+                    status: h.winnerStatus || 'Won',
+                    timestamp: h.wonAt || '-'
+                }));
+
+                if (mode === 'assigned') {
+                    rows = wonRows.filter(r => r.assignedMobile || r.status === 'Assigned Winner');
+                } else if (mode === 'random') {
+                    rows = wonRows.filter(r => !r.assignedMobile && r.status !== 'Assigned Winner');
+                } else {
+                    const pendingRows = (winnerHistoryData.assignments || [])
+                        .filter(a => a.status === 'Pending')
+                        .map(a => ({
+                            winnerMobile: a.assignedMobile,
+                            productWon: a.productWon,
+                            assignedMobile: a.assignedMobile,
+                            status: 'Pending Spin',
+                            timestamp: `Configured: ${a.configuredAt || '-'}`
+                        }));
+                    rows = [...pendingRows, ...wonRows];
+                }
+            }
+
+            if (rows.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="empty-leads-notice" style="padding: 2rem;">
+                            No winner history records found for this filter.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = rows.map(r => {
+                let statusBadge = `<span class="status-badge won">🏆 ${escapeHtml(r.status)}</span>`;
+                if (r.status === 'Assigned Winner') {
+                    statusBadge = `<span class="status-badge won" style="border-color:var(--gold); color:var(--gold); background:rgba(255,184,0,0.14);">🎯 Assigned Winner</span>`;
+                } else if (r.status === 'Pending Spin') {
+                    statusBadge = `<span class="status-badge pending">⏳ Pending Spin</span>`;
+                }
+
+                const assignedDisplay = r.assignedMobile
+                    ? `<span class="phone-cell">📱 +91 ${escapeHtml(r.assignedMobile)}</span>`
+                    : `<span style="color:var(--text-muted); font-size:0.8rem;">Default Pool</span>`;
+
+                return `
+                    <tr>
+                        <td><span class="phone-cell">📱 +91 ${escapeHtml(r.winnerMobile || '-')}</span></td>
+                        <td><span class="customer-name">${escapeHtml(r.productWon || '-')}</span></td>
+                        <td>${assignedDisplay}</td>
+                        <td>${statusBadge}</td>
+                        <td style="color:var(--text-secondary); font-size:0.82rem; font-family:var(--font-mono);">${escapeHtml(r.timestamp)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        if (winnerHistoryFilter) {
+            winnerHistoryFilter.addEventListener('change', renderWinnerHistory);
         }
 
         function renderLeads(leads) {
@@ -1408,6 +2174,8 @@
         document.getElementById('btnRefresh').addEventListener('click', () => {
             fetchLeads();
             fetchSpecialWinner();
+            fetchProducts();
+            fetchWinnerHistory();
         });
 
         // 6. 1-Click CSV / Excel Export
@@ -1447,12 +2215,16 @@
             if (sessionStorage.getItem('rsm_admin_authenticated') === 'true' && getAdminKey()) {
                 fetchLeads();
                 fetchSpecialWinner();
+                fetchProducts();
+                fetchWinnerHistory();
             }
         }, 30000);
 
         function initDashboard() {
             fetchLeads();
             fetchSpecialWinner();
+            fetchProducts();
+            fetchWinnerHistory();
         }
 
         if (sessionStorage.getItem('rsm_admin_authenticated') === 'true' && getAdminKey()) {
