@@ -400,6 +400,9 @@ async function ensureLeadsSchema(db) {
         if (!leadColNames.includes('product_key')) {
             await db.prepare("ALTER TABLE leads ADD COLUMN product_key TEXT DEFAULT ''").run();
         }
+        if (!leadColNames.includes('assigned_bill_no')) {
+            await db.prepare("ALTER TABLE leads ADD COLUMN assigned_bill_no TEXT DEFAULT ''").run();
+        }
         if (!leadColNames.includes('assigned_mobile')) {
             await db.prepare("ALTER TABLE leads ADD COLUMN assigned_mobile TEXT DEFAULT ''").run();
         }
@@ -410,7 +413,9 @@ async function ensureLeadsSchema(db) {
         await db.prepare(`
             CREATE TABLE IF NOT EXISTS special_winner (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                mobile TEXT NOT NULL,
+                mobile TEXT NOT NULL DEFAULT '',
+                bill_no TEXT DEFAULT '',
+                bill_no_normalized TEXT DEFAULT '',
                 prize_id TEXT NOT NULL DEFAULT 'grand_prize',
                 prize_name TEXT NOT NULL DEFAULT 'iPhone 16 Pro',
                 status TEXT NOT NULL DEFAULT 'Pending',
@@ -423,7 +428,17 @@ async function ensureLeadsSchema(db) {
             )
         `).run();
 
+        const swCols = await db.prepare('PRAGMA table_info(special_winner)').all();
+        const swColNames = (swCols.results || []).map(c => c.name);
+        if (!swColNames.includes('bill_no')) {
+            await db.prepare("ALTER TABLE special_winner ADD COLUMN bill_no TEXT DEFAULT ''").run();
+        }
+        if (!swColNames.includes('bill_no_normalized')) {
+            await db.prepare("ALTER TABLE special_winner ADD COLUMN bill_no_normalized TEXT DEFAULT ''").run();
+        }
+
         await db.prepare('CREATE INDEX IF NOT EXISTS idx_special_winner_active ON special_winner(is_active, mobile)').run();
+        await db.prepare('CREATE INDEX IF NOT EXISTS idx_special_winner_bill_active ON special_winner(is_active, bill_no_normalized)').run();
 
         await db.prepare(`
             CREATE TABLE IF NOT EXISTS products (
@@ -442,6 +457,8 @@ async function ensureLeadsSchema(db) {
                 icon TEXT DEFAULT 'gift',
                 weight INTEGER NOT NULL DEFAULT 10,
                 quantity INTEGER NOT NULL DEFAULT 10,
+                assigned_bill_no TEXT DEFAULT '',
+                assigned_bill_no_normalized TEXT DEFAULT '',
                 assigned_mobile TEXT DEFAULT '',
                 is_enabled INTEGER NOT NULL DEFAULT 1,
                 is_frontend_wheel INTEGER NOT NULL DEFAULT 1,
@@ -464,7 +481,14 @@ async function ensureLeadsSchema(db) {
         if (!prodColNames.includes('icon')) {
             await db.prepare("ALTER TABLE products ADD COLUMN icon TEXT DEFAULT 'gift'").run();
         }
+        if (!prodColNames.includes('assigned_bill_no')) {
+            await db.prepare("ALTER TABLE products ADD COLUMN assigned_bill_no TEXT DEFAULT ''").run();
+        }
+        if (!prodColNames.includes('assigned_bill_no_normalized')) {
+            await db.prepare("ALTER TABLE products ADD COLUMN assigned_bill_no_normalized TEXT DEFAULT ''").run();
+        }
 
+        await db.prepare('CREATE INDEX IF NOT EXISTS idx_products_assigned_bill ON products(assigned_bill_no_normalized, is_enabled, quantity)').run();
         await db.prepare('CREATE INDEX IF NOT EXISTS idx_products_assigned_mobile ON products(assigned_mobile, is_enabled, quantity)').run();
 
         await db.prepare(`
@@ -603,7 +627,7 @@ async function ensureLeadsSchema(db) {
     }
 }
 
-async function syncSpecialWinnerRecord(db, productKey, productName, mobile) {
+async function syncSpecialWinnerRecord(db, productKey, productName, billNo, billNoNormalized) {
     await db.prepare(`
         UPDATE special_winner
         SET is_active = 0,
@@ -611,11 +635,11 @@ async function syncSpecialWinnerRecord(db, productKey, productName, mobile) {
         WHERE is_active = 1 AND prize_id = ?
     `).bind(productKey).run();
 
-    if (mobile) {
+    if (billNo && billNoNormalized) {
         await db.prepare(`
-            INSERT INTO special_winner (mobile, prize_id, prize_name, status, configured_at, is_active)
-            VALUES (?, ?, ?, 'Pending', datetime('now', '+5 hours', '+30 minutes'), 1)
-        `).bind(mobile, productKey, productName).run();
+            INSERT INTO special_winner (mobile, bill_no, bill_no_normalized, prize_id, prize_name, status, configured_at, is_active)
+            VALUES ('', ?, ?, ?, ?, 'Pending', datetime('now', '+5 hours', '+30 minutes'), 1)
+        `).bind(billNo, billNoNormalized, productKey, productName).run();
     }
 }
 
@@ -785,7 +809,9 @@ export default {
                            category, tier, badge, value_text AS valueText, description,
                            image_url AS imageUrl, accent_color AS accentColor,
                            glow_color AS glowColor, icon,
-                           weight, quantity, assigned_mobile AS assignedMobile,
+                           weight, quantity,
+                           assigned_bill_no AS assignedBillNo,
+                           assigned_mobile AS assignedMobile,
                            is_enabled AS isEnabled, is_frontend_wheel AS isFrontendWheel,
                            created_at AS createdAt, updated_at AS updatedAt
                     FROM products
@@ -818,13 +844,8 @@ export default {
                 const quantity = Math.max(0, parseInt(body.quantity, 10) || 0);
                 const isEnabled = body.isEnabled === false || body.isEnabled === 0 ? 0 : 1;
 
-                let assignedMobile = '';
-                if (body.assignedMobile && String(body.assignedMobile).trim()) {
-                    assignedMobile = normalizeMobile(body.assignedMobile);
-                    if (assignedMobile.length !== 10) {
-                        return jsonResponse({ success: false, error: 'Assigned mobile number must be 10 digits.' }, 400);
-                    }
-                }
+                const assignedBillNo = String(body.assignedBillNo || '').trim().replace(/\s+/g, ' ');
+                const assignedBillNorm = assignedBillNo ? normalizeBillNo(assignedBillNo) : '';
 
                 if (!name || name.length < 2) {
                     return jsonResponse({ success: false, error: 'Product name must be at least 2 characters.' }, 400);
@@ -855,18 +876,18 @@ export default {
                     INSERT INTO products (
                         product_key, name, short_name, category, tier, badge, value_text, description,
                         image_url, accent_color, glow_color, icon,
-                        weight, quantity, assigned_mobile, is_enabled, is_frontend_wheel, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, datetime('now', '+5 hours', '+30 minutes'), datetime('now', '+5 hours', '+30 minutes'))
+                        weight, quantity, assigned_bill_no, assigned_bill_no_normalized, assigned_mobile, is_enabled, is_frontend_wheel, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, 1, datetime('now', '+5 hours', '+30 minutes'), datetime('now', '+5 hours', '+30 minutes'))
                 `).bind(
                     productKey, name, shortName, category, tier, badge, valueText, description,
                     autoImage.imageUrl, style.accentColor, style.glowColor, style.icon,
-                    weight, quantity, assignedMobile, isEnabled
+                    weight, quantity, assignedBillNo, assignedBillNorm, isEnabled
                 ).run();
 
                 const dbId = insertRes.meta?.last_row_id || null;
 
-                if (assignedMobile) {
-                    await syncSpecialWinnerRecord(env.DB, productKey, shortName || name, assignedMobile);
+                if (assignedBillNo && assignedBillNorm) {
+                    await syncSpecialWinnerRecord(env.DB, productKey, shortName || name, assignedBillNo, assignedBillNorm);
                 }
 
                 return jsonResponse({
@@ -938,20 +959,23 @@ export default {
                     quantity = parsedQ;
                 }
 
+                let assignedBillNo = existing.assigned_bill_no || '';
+                let assignedBillNorm = existing.assigned_bill_no_normalized || '';
                 let assignedMobile = existing.assigned_mobile || '';
-                let mobileChanged = false;
-                if (body.assignedMobile !== undefined) {
-                    const trimmed = String(body.assignedMobile || '').trim();
-                    if (!trimmed) {
-                        mobileChanged = assignedMobile !== '';
+                let billChanged = false;
+                if (body.assignedBillNo !== undefined) {
+                    const trimmedBill = String(body.assignedBillNo || '').trim().replace(/\s+/g, ' ');
+                    if (!trimmedBill) {
+                        billChanged = assignedBillNo !== '' || assignedMobile !== '';
+                        assignedBillNo = '';
+                        assignedBillNorm = '';
                         assignedMobile = '';
                     } else {
-                        const normalized = normalizeMobile(trimmed);
-                        if (normalized.length !== 10) {
-                            return jsonResponse({ success: false, error: 'Assigned mobile number must be 10 digits.' }, 400);
-                        }
-                        mobileChanged = assignedMobile !== normalized;
-                        assignedMobile = normalized;
+                        const norm = normalizeBillNo(trimmedBill);
+                        billChanged = assignedBillNorm !== norm || assignedBillNo !== trimmedBill;
+                        assignedBillNo = trimmedBill;
+                        assignedBillNorm = norm;
+                        assignedMobile = '';
                     }
                 }
 
@@ -964,21 +988,24 @@ export default {
                 await env.DB.prepare(`
                     UPDATE products
                     SET name = ?, short_name = ?, category = ?, tier = ?, badge = ?, value_text = ?,
-                        description = ?, image_url = ?, weight = ?, quantity = ?, assigned_mobile = ?, is_enabled = ?,
+                        description = ?, image_url = ?, weight = ?, quantity = ?,
+                        assigned_bill_no = ?, assigned_bill_no_normalized = ?, assigned_mobile = ?, is_enabled = ?,
                         updated_at = datetime('now', '+5 hours', '+30 minutes')
                     WHERE id = ?
                 `).bind(
                     name, shortName, category, tier, badge, valueText,
-                    description, imageUrl, weight, quantity, assignedMobile, isEnabled,
+                    description, imageUrl, weight, quantity,
+                    assignedBillNo, assignedBillNorm, assignedMobile, isEnabled,
                     existing.id
                 ).run();
 
-                if (mobileChanged) {
+                if (billChanged) {
                     await syncSpecialWinnerRecord(
                         env.DB,
                         existing.product_key,
                         existing.product_key === 'grand_prize' ? 'iPhone 16 Pro' : (shortName || name),
-                        assignedMobile
+                        assignedBillNo,
+                        assignedBillNorm
                     );
                 }
 
@@ -989,7 +1016,7 @@ export default {
                     productKey: existing.product_key,
                     imageUrl,
                     quantity,
-                    assignedMobile,
+                    assignedBillNo,
                     isEnabled: Boolean(isEnabled),
                     message: 'Product configuration updated and synchronized with Spin.'
                 });
@@ -1030,7 +1057,7 @@ export default {
 
                 // Clear product_id reference in historical leads so prize history remains intact with zero orphan FKs
                 await env.DB.prepare('UPDATE leads SET product_id = NULL WHERE product_id = ?').bind(existing.id).run();
-                await syncSpecialWinnerRecord(env.DB, existing.product_key, '', '');
+                await syncSpecialWinnerRecord(env.DB, existing.product_key, '', '', '');
                 await env.DB.prepare('DELETE FROM products WHERE id = ?').bind(existing.id).run();
 
                 return jsonResponse({
@@ -1050,17 +1077,17 @@ export default {
                 }
 
                 const current = await env.DB.prepare(`
-                    SELECT id, mobile, prize_id AS prizeId, prize_name AS prizeName, status,
+                    SELECT id, bill_no AS billNo, mobile, prize_id AS prizeId, prize_name AS prizeName, status,
                            configured_at AS configuredAt, won_at AS wonAt,
                            winner_name AS winnerName, ticket_id AS ticketId, claim_code AS claimCode
                     FROM special_winner
-                    WHERE is_active = 1 AND prize_id = 'grand_prize'
+                    WHERE is_active = 1 AND prize_id = 'grand_prize' AND bill_no_normalized != ''
                     ORDER BY id DESC
                     LIMIT 1
                 `).first();
 
                 const { results: records } = await env.DB.prepare(`
-                    SELECT id, mobile, prize_id AS prizeId, prize_name AS prizeName, status,
+                    SELECT id, bill_no AS billNo, mobile, prize_id AS prizeId, prize_name AS prizeName, status,
                            configured_at AS configuredAt, won_at AS wonAt,
                            winner_name AS winnerName, ticket_id AS ticketId, claim_code AS claimCode,
                            is_active AS isActive
@@ -1078,7 +1105,7 @@ export default {
             }
 
             // ----------------------------------------------------------------
-            // ADMIN: POST /api/admin/special-winner
+            // ADMIN: POST /api/admin/special-winner (Configure iPhone 16 Pro winner by Bill Number)
             // ----------------------------------------------------------------
             if (path === '/api/admin/special-winner' && request.method === 'POST') {
                 if (!isAuthorizedAdmin(request, env)) {
@@ -1086,26 +1113,30 @@ export default {
                 }
 
                 const body = await request.json();
-                const mobile = normalizeMobile(body.mobile);
-                if (!mobile || mobile.length !== 10) {
+                const billNo = String(body.billNo || '').trim().replace(/\s+/g, ' ');
+                const billNoNormalized = normalizeBillNo(billNo);
+                if (!billNo || !billNoNormalized) {
                     return jsonResponse({
                         success: false,
-                        error: 'Please enter a valid 10-digit mobile number (with or without +91).'
+                        error: 'Please enter a valid Bill Number (e.g. RSM-1024).'
                     }, 400);
                 }
 
-                await syncSpecialWinnerRecord(env.DB, 'grand_prize', 'iPhone 16 Pro', mobile);
+                await syncSpecialWinnerRecord(env.DB, 'grand_prize', 'iPhone 16 Pro', billNo, billNoNormalized);
 
                 await env.DB.prepare(`
                     UPDATE products
-                    SET assigned_mobile = ?, updated_at = datetime('now', '+5 hours', '+30 minutes')
+                    SET assigned_bill_no = ?,
+                        assigned_bill_no_normalized = ?,
+                        assigned_mobile = '',
+                        updated_at = datetime('now', '+5 hours', '+30 minutes')
                     WHERE product_key = 'grand_prize'
-                `).bind(mobile).run();
+                `).bind(billNo, billNoNormalized).run();
 
                 return jsonResponse({
                     success: true,
-                    mobile: mobile,
-                    message: `iPhone 16 Pro winner set to ${mobile}.`
+                    billNo,
+                    message: `iPhone 16 Pro winner set to Bill No ${billNo}.`
                 });
             }
 
@@ -1126,7 +1157,10 @@ export default {
 
                 await env.DB.prepare(`
                     UPDATE products
-                    SET assigned_mobile = '', updated_at = datetime('now', '+5 hours', '+30 minutes')
+                    SET assigned_bill_no = '',
+                        assigned_bill_no_normalized = '',
+                        assigned_mobile = '',
+                        updated_at = datetime('now', '+5 hours', '+30 minutes')
                     WHERE product_key = 'grand_prize'
                 `).run();
 
@@ -1155,6 +1189,7 @@ export default {
                            prize_won AS productWon,
                            prize_tier AS prizeTier,
                            claim_code AS claimCode,
+                           assigned_bill_no AS assignedBillNo,
                            assigned_mobile AS assignedMobile,
                            CASE
                                WHEN winner_status IS NOT NULL AND winner_status != '' THEN winner_status
@@ -1169,6 +1204,7 @@ export default {
 
                 const { results: assignmentRecords } = await env.DB.prepare(`
                     SELECT id,
+                           bill_no AS assignedBillNo,
                            mobile AS assignedMobile,
                            prize_id AS productKey,
                            prize_name AS productWon,
@@ -1211,6 +1247,7 @@ export default {
                         prize_won AS prizeWon,
                         prize_tier AS prizeTier,
                         claim_code AS claimCode,
+                        assigned_bill_no AS assignedBillNo,
                         assigned_mobile AS assignedMobile,
                         winner_status AS winnerStatus,
                         is_special_winner AS isSpecialWinner,
@@ -1289,12 +1326,12 @@ export default {
                 let assignedMatch = false;
 
                 try {
-                    // 3. Check product-wise assigned mobile number (prioritize grand_prize if matched, else first assigned product in stock)
+                    // 3. Check product-wise assigned Bill Number (prioritize grand_prize if matched, else first assigned product in stock)
                     const { results: assignedMatches } = await env.DB.prepare(`
                         SELECT * FROM products
-                        WHERE is_enabled = 1 AND quantity > 0 AND assigned_mobile = ?
+                        WHERE is_enabled = 1 AND quantity > 0 AND assigned_bill_no_normalized = ?
                         ORDER BY CASE WHEN product_key = 'grand_prize' THEN 0 ELSE 1 END, id ASC
-                    `).bind(mobile).all();
+                    `).bind(billNoNormalized).all();
 
                     if (assignedMatches && assignedMatches.length > 0) {
                         for (const candidate of assignedMatches) {
@@ -1313,13 +1350,13 @@ export default {
                         }
                     }
 
-                    // Legacy compatibility check: if special_winner had an active grand_prize row not synced yet
+                    // Special winner check by Bill Number if active grand_prize row exists in special_winner
                     if (!selectedProduct) {
                         const activeSpecial = await env.DB.prepare(`
                             SELECT id FROM special_winner
-                            WHERE is_active = 1 AND prize_id = 'grand_prize' AND mobile = ? AND status = 'Pending'
+                            WHERE is_active = 1 AND prize_id = 'grand_prize' AND bill_no_normalized = ? AND status = 'Pending'
                             ORDER BY id DESC LIMIT 1
-                        `).bind(mobile).first();
+                        `).bind(billNoNormalized).first();
 
                         if (activeSpecial) {
                             const grandProd = await env.DB.prepare(`
@@ -1347,7 +1384,7 @@ export default {
                             WHERE is_enabled = 1 AND quantity > 0 AND product_key != 'grand_prize'
                         `).all();
 
-                        let pool = (allEnabled || []).filter(p => !p.assigned_mobile || String(p.assigned_mobile).trim() === '');
+                        let pool = (allEnabled || []).filter(p => !p.assigned_bill_no_normalized || String(p.assigned_bill_no_normalized).trim() === '');
                         if (pool.length === 0) {
                             pool = [...(allEnabled || [])];
                         }
@@ -1385,7 +1422,7 @@ export default {
                     }
 
                     const claimCode = generateClaimCode(selectedProduct.tier);
-                    const assignedMobileRecorded = assignedMatch ? mobile : '';
+                    const assignedBillRecorded = assignedMatch ? billNo : '';
                     const winnerStatus = assignedMatch ? 'Assigned Winner' : 'Won';
                     const isSpecialWinner = selectedProduct.product_key === 'grand_prize' ? 1 : (assignedMatch ? 1 : 0);
 
@@ -1393,8 +1430,8 @@ export default {
                     const insertLead = await env.DB.prepare(`
                         INSERT INTO leads (
                             full_name, mobile, bill_no, bill_no_normalized, ticket_id, product_id, product_key,
-                            prize_won, prize_tier, claim_code, assigned_mobile, winner_status, ip_address, is_special_winner, created_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+5 hours', '+30 minutes'))
+                            prize_won, prize_tier, claim_code, assigned_bill_no, assigned_mobile, winner_status, ip_address, is_special_winner, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, datetime('now', '+5 hours', '+30 minutes'))
                     `).bind(
                         fullName,
                         mobile,
@@ -1406,7 +1443,7 @@ export default {
                         selectedProduct.name,
                         selectedProduct.tier,
                         claimCode,
-                        assignedMobileRecorded,
+                        assignedBillRecorded,
                         winnerStatus,
                         clientIp,
                         isSpecialWinner
@@ -1424,10 +1461,11 @@ export default {
                             SET status = 'Won',
                                 won_at = datetime('now', '+5 hours', '+30 minutes'),
                                 winner_name = ?,
+                                mobile = ?,
                                 ticket_id = ?,
                                 claim_code = ?
-                            WHERE is_active = 1 AND prize_id = ? AND mobile = ? AND status = 'Pending'
-                        `).bind(fullName, ticketId, claimCode, selectedProduct.product_key, mobile).run();
+                            WHERE is_active = 1 AND prize_id = ? AND bill_no_normalized = ? AND status = 'Pending'
+                        `).bind(fullName, mobile, ticketId, claimCode, selectedProduct.product_key, billNoNormalized).run();
                     }
 
                     const fallbackStyle = getStylingForProduct(selectedProduct.tier, selectedProduct.id);
@@ -1527,9 +1565,9 @@ export default {
                 try {
                     const assignedProd = await env.DB.prepare(`
                         SELECT * FROM products
-                        WHERE is_enabled = 1 AND quantity > 0 AND assigned_mobile = ?
+                        WHERE is_enabled = 1 AND quantity > 0 AND assigned_bill_no_normalized = ?
                         ORDER BY CASE WHEN product_key = 'grand_prize' THEN 0 ELSE 1 END, id ASC LIMIT 1
-                    `).bind(mobile).first();
+                    `).bind(billNoNormalized).first();
 
                     if (assignedProd) {
                         const dec = await env.DB.prepare(`
@@ -1547,7 +1585,7 @@ export default {
                             SELECT * FROM products
                             WHERE is_enabled = 1 AND quantity > 0 AND product_key != 'grand_prize'
                         `).all();
-                        let pool = (available || []).filter(p => !p.assigned_mobile);
+                        let pool = (available || []).filter(p => !p.assigned_bill_no_normalized);
                         if (pool.length === 0) pool = [...(available || [])];
 
                         while (pool.length > 0 && !chosen) {
@@ -1576,8 +1614,8 @@ export default {
                     const result = await env.DB.prepare(`
                         INSERT INTO leads (
                             full_name, mobile, bill_no, bill_no_normalized, ticket_id, product_id, product_key,
-                            prize_won, prize_tier, claim_code, assigned_mobile, winner_status, ip_address, is_special_winner, created_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+5 hours', '+30 minutes'))
+                            prize_won, prize_tier, claim_code, assigned_bill_no, assigned_mobile, winner_status, ip_address, is_special_winner, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, datetime('now', '+5 hours', '+30 minutes'))
                     `).bind(
                         fullName || 'Participant',
                         mobile,
@@ -1589,7 +1627,7 @@ export default {
                         chosen.name,
                         chosen.tier,
                         claimCode,
-                        assignedMatch ? mobile : '',
+                        assignedMatch ? billNo : '',
                         assignedMatch ? 'Assigned Winner' : 'Won',
                         clientIp,
                         assignedMatch ? 1 : 0
@@ -1606,10 +1644,11 @@ export default {
                             SET status = 'Won',
                                 won_at = datetime('now', '+5 hours', '+30 minutes'),
                                 winner_name = ?,
+                                mobile = ?,
                                 ticket_id = ?,
                                 claim_code = ?
-                            WHERE is_active = 1 AND prize_id = ? AND mobile = ? AND status = 'Pending'
-                        `).bind(fullName, ticketId, claimCode, chosen.product_key, mobile).run();
+                            WHERE is_active = 1 AND prize_id = ? AND bill_no_normalized = ? AND status = 'Pending'
+                        `).bind(fullName, mobile, ticketId, claimCode, chosen.product_key, billNoNormalized).run();
                     }
 
                     return jsonResponse({
@@ -1649,6 +1688,7 @@ export default {
                         prize_won AS prizeWon,
                         prize_tier AS prizeTier,
                         claim_code AS claimCode,
+                        assigned_bill_no AS assignedBillNo,
                         assigned_mobile AS assignedMobile,
                         winner_status AS winnerStatus,
                         is_special_winner AS isSpecialWinner,

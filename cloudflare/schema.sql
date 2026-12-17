@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS leads (
     prize_won TEXT NOT NULL,
     prize_tier TEXT DEFAULT 'reward',
     claim_code TEXT NOT NULL,
+    assigned_bill_no TEXT DEFAULT '',
     assigned_mobile TEXT DEFAULT '',
     winner_status TEXT DEFAULT 'Won',
     ip_address TEXT,
@@ -28,7 +29,9 @@ CREATE TABLE IF NOT EXISTS leads (
 
 CREATE TABLE IF NOT EXISTS special_winner (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    mobile TEXT NOT NULL,
+    mobile TEXT NOT NULL DEFAULT '',
+    bill_no TEXT DEFAULT '',
+    bill_no_normalized TEXT DEFAULT '',
     prize_id TEXT NOT NULL DEFAULT 'grand_prize',
     prize_name TEXT NOT NULL DEFAULT 'iPhone 16 Pro',
     status TEXT NOT NULL DEFAULT 'Pending',
@@ -56,6 +59,8 @@ CREATE TABLE IF NOT EXISTS products (
     icon TEXT DEFAULT 'gift',
     weight INTEGER NOT NULL DEFAULT 10,
     quantity INTEGER NOT NULL DEFAULT 10,
+    assigned_bill_no TEXT DEFAULT '',
+    assigned_bill_no_normalized TEXT DEFAULT '',
     assigned_mobile TEXT DEFAULT '',
     is_enabled INTEGER NOT NULL DEFAULT 1,
     is_frontend_wheel INTEGER NOT NULL DEFAULT 1,
@@ -91,6 +96,8 @@ CREATE INDEX IF NOT EXISTS idx_leads_ticket ON leads(ticket_id);
 
 -- Index for fast active special winner check
 CREATE INDEX IF NOT EXISTS idx_special_winner_active ON special_winner(is_active, mobile);
+CREATE INDEX IF NOT EXISTS idx_special_winner_bill_active ON special_winner(is_active, bill_no_normalized);
 
--- Index for product lookups by assigned mobile and stock
+-- Index for product lookups by assigned bill no / mobile and stock
+CREATE INDEX IF NOT EXISTS idx_products_assigned_bill ON products(assigned_bill_no_normalized, is_enabled, quantity);
 CREATE INDEX IF NOT EXISTS idx_products_assigned_mobile ON products(assigned_mobile, is_enabled, quantity);
