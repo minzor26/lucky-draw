@@ -9,14 +9,43 @@ const CAMPAIGN_CONFIG = {
     campaignTitle: "RS Mobile Seoni Lucky Draw Campaign",
     // Campaign end date for countdown (set to 7 days from now by default)
     endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-    // Allow participation only once per verified mobile number
+    // Allow participation only once per unique Bill Number (same mobile allowed with different Bill Numbers)
+    singleEntryPerBill: true,
     singleEntryPerUser: true,
+    defaultPlaceholderImage: "assets/images/prizes/prize_placeholder.svg",
     supportEmail: "support@rsmobileseoni.com",
     hotline: "+91 RS Mobile Seoni",
-    // Cloudflare D1 Worker API URL (can also be overridden in /admin)
+    // Cloudflare D1 Worker API URL (can also be overridden in /admin; local wrangler dev uses same origin)
     apiEndpoint: "https://lucky-draw.info-minzor.workers.dev"
 };
 window.CAMPAIGN_CONFIG = CAMPAIGN_CONFIG;
+
+/**
+ * Resolve backend API base URL cleanly across local dev (wrangler dev / static server)
+ * and production deployment (Cloudflare Workers or Vercel).
+ */
+window.resolveLuckyDrawApiBase = async function () {
+    const saved = localStorage.getItem('rsm_worker_url');
+    if (saved && saved.trim()) {
+        return saved.trim().replace(/\/+$/, '');
+    }
+    if (typeof window !== 'undefined' && window.location) {
+        const host = window.location.hostname || '';
+        if (host.endsWith('.workers.dev')) {
+            return window.location.origin.replace(/\/+$/, '');
+        }
+        if ((host === 'localhost' || host === '127.0.0.1') && window.location.protocol !== 'file:') {
+            try {
+                const probe = await fetch('/api/health', { cache: 'no-store' });
+                if (probe.ok) {
+                    const data = await probe.json();
+                    if (data && data.service) return window.location.origin.replace(/\/+$/, '');
+                }
+            } catch (e) {}
+        }
+    }
+    return (CAMPAIGN_CONFIG.apiEndpoint || '').replace(/\/+$/, '');
+};
 
 const PRIZE_CONFIG = [
     {

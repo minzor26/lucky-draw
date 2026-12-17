@@ -1,8 +1,10 @@
 -- ============================================================================
 -- RS MOBILE SEONI - CLOUDFLARE D1 DATABASE SCHEMA
--- Table 1: leads          - Stores every spin participant, bill no, mobile, and prize.
--- Table 2: special_winner - Stores admin-configured iPhone 16 Pro winner history.
--- Table 3: products       - Stores product inventory, quantities, & assigned mobiles.
+-- Table 1: leads             - Stores every spin participant, bill no, mobile, and prize.
+-- Table 2: special_winner    - Stores admin-configured assigned winner history.
+-- Table 3: products          - Stores product inventory, images, quantities, & assigned mobiles.
+-- Table 4: used_bill_numbers - Enforces atomic Bill Number uniqueness across spins.
+-- Table 5: app_settings      - Tracks safe one-time seed/migration flags.
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS leads (
@@ -10,7 +12,9 @@ CREATE TABLE IF NOT EXISTS leads (
     full_name TEXT NOT NULL,
     mobile TEXT NOT NULL,
     bill_no TEXT DEFAULT '',
+    bill_no_normalized TEXT DEFAULT '',
     ticket_id TEXT NOT NULL,
+    product_id INTEGER DEFAULT NULL,
     product_key TEXT DEFAULT '',
     prize_won TEXT NOT NULL,
     prize_tier TEXT DEFAULT 'reward',
@@ -46,17 +50,41 @@ CREATE TABLE IF NOT EXISTS products (
     badge TEXT DEFAULT 'Assured Gift',
     value_text TEXT DEFAULT '',
     description TEXT DEFAULT '',
+    image_url TEXT DEFAULT '',
+    accent_color TEXT DEFAULT '',
+    glow_color TEXT DEFAULT '',
+    icon TEXT DEFAULT 'gift',
     weight INTEGER NOT NULL DEFAULT 10,
     quantity INTEGER NOT NULL DEFAULT 10,
     assigned_mobile TEXT DEFAULT '',
     is_enabled INTEGER NOT NULL DEFAULT 1,
-    is_frontend_wheel INTEGER NOT NULL DEFAULT 0,
+    is_frontend_wheel INTEGER NOT NULL DEFAULT 1,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
--- Index for fast lookup by mobile number (checks for duplicate spins)
+CREATE TABLE IF NOT EXISTS used_bill_numbers (
+    bill_no_normalized TEXT PRIMARY KEY,
+    bill_no TEXT NOT NULL,
+    lead_id INTEGER DEFAULT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS app_settings (
+    setting_key TEXT PRIMARY KEY,
+    setting_value TEXT NOT NULL
+);
+
+-- Non-unique index on mobile (allows same mobile to spin with different Bill Numbers)
 CREATE INDEX IF NOT EXISTS idx_leads_mobile ON leads(mobile);
+
+-- Fast lookup by Bill Number
+CREATE INDEX IF NOT EXISTS idx_leads_bill_norm ON leads(bill_no_normalized);
+
+-- Database-level uniqueness for non-empty normalized Bill Numbers
+CREATE UNIQUE INDEX IF NOT EXISTS idx_leads_bill_no_unique
+    ON leads(bill_no_normalized)
+    WHERE bill_no_normalized IS NOT NULL AND bill_no_normalized != '';
 
 -- Index for searching by ticket ID
 CREATE INDEX IF NOT EXISTS idx_leads_ticket ON leads(ticket_id);

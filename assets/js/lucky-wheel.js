@@ -11,8 +11,8 @@ class LuckyWheel {
         if (!this.canvas) return;
         this.ctx = this.canvas.getContext('2d');
         
-        this.prizes = options.prizes || PRIZE_CONFIG;
-        this.numSegments = this.prizes.length;
+        this.prizes = Array.isArray(options.prizes) && options.prizes.length > 0 ? options.prizes : PRIZE_CONFIG;
+        this.numSegments = Math.max(1, this.prizes.length);
         this.segmentAngle = (Math.PI * 2) / this.numSegments;
 
         this.currentAngle = 0; // In radians
@@ -33,18 +33,9 @@ class LuckyWheel {
         this.dpr = Math.min(window.devicePixelRatio || 1, 2);
         this.initCanvasSize();
 
-        // Preload prize actual product images
+        // Preload prize actual product images with placeholder fallback
         this.prizeImages = {};
-        this.prizes.forEach(prize => {
-            if (prize.image) {
-                const img = new Image();
-                img.onload = () => {
-                    this.draw();
-                };
-                img.src = prize.image;
-                this.prizeImages[prize.id] = img;
-            }
-        });
+        this.preloadPrizeImages();
 
         window.addEventListener('resize', () => {
             this.initCanvasSize();
@@ -92,16 +83,57 @@ class LuckyWheel {
         return pool[0];
     }
 
+    preloadPrizeImages() {
+        const placeholder = (typeof CAMPAIGN_CONFIG !== 'undefined' && CAMPAIGN_CONFIG.defaultPlaceholderImage)
+            || 'assets/images/prizes/prize_placeholder.svg';
+
+        this.prizes.forEach(prize => {
+            const imgSrc = prize.image || placeholder;
+            const existing = this.prizeImages[prize.id];
+            if (existing && existing.getAttribute('data-orig-src') === imgSrc) {
+                return;
+            }
+            const img = new Image();
+            img.setAttribute('data-orig-src', imgSrc);
+            img.onload = () => {
+                this.draw();
+            };
+            img.onerror = () => {
+                if (!img._fallbackApplied) {
+                    img._fallbackApplied = true;
+                    img.src = placeholder;
+                }
+            };
+            img.src = imgSrc;
+            this.prizeImages[prize.id] = img;
+        });
+    }
+
+    /**
+     * Synchronize the Spin wheel slices dynamically when backend products change.
+     */
+    setPrizes(prizes) {
+        if (!Array.isArray(prizes) || prizes.length === 0) return;
+        this.prizes = prizes;
+        this.numSegments = Math.max(1, this.prizes.length);
+        this.segmentAngle = (Math.PI * 2) / this.numSegments;
+        this.preloadPrizeImages();
+        if (!this.isSpinning) {
+            this.draw();
+        }
+    }
+
     /**
      * Trigger spin toward chosen prize.
-     * If backend returns a newly added custom product not present on the 8-slice wheel,
-     * land visually on a matching tier slice while keeping the server prize details for the modal.
+     * Matches by product_key (id) or database id (dbId).
      */
     spin(forcedPrizeId = null, customPrizeOverride = null) {
         if (this.isSpinning) return;
 
         this.isSpinning = true;
-        let winningIndex = forcedPrizeId ? this.prizes.findIndex(p => p.id === forcedPrizeId) : -1;
+        let winningIndex = forcedPrizeId
+            ? this.prizes.findIndex(p => p.id === forcedPrizeId || (p.dbId !== undefined && String(p.dbId) === String(forcedPrizeId)))
+            : -1;
 
         if (winningIndex !== -1) {
             this.selectedPrize = this.prizes[winningIndex];
@@ -322,7 +354,10 @@ class LuckyWheel {
 
             // Product Showcase Circle & Crisp Studio Product Image
             const imgDist = Math.round(r * 0.54);
-            const discRadius = Math.max(20, Math.round(37 * scaleRatio));
+            const halfChord = this.numSegments > 1
+                ? imgDist * Math.sin(this.segmentAngle / 2) * 0.78
+                : r * 0.32;
+            const discRadius = Math.max(15, Math.min(Math.round(37 * scaleRatio), Math.floor(halfChord)));
             const imgSize = Math.round(discRadius * 1.56);
             const prizeImg = this.prizeImages && this.prizeImages[prize.id];
 

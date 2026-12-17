@@ -1023,8 +1023,8 @@
     <div id="productModal" class="modal-overlay">
         <div class="modal-card modal-wide">
             <div class="modal-header">
-                <h2 id="productModalTitle" class="modal-title">📦 Add Backend Product</h2>
-                <p class="modal-desc">Manage backend prize configuration, stock quantity, and assigned mobile number.</p>
+                <h2 id="productModalTitle" class="modal-title">📦 Add Product to Spin</h2>
+                <p class="modal-desc">Manage prize configuration, stock quantity, and assigned mobile number. Product images are automatically assigned from the product name and synced directly to the Spin.</p>
             </div>
             <form id="productForm">
                 <input type="hidden" id="prodEditKey" value="">
@@ -1222,13 +1222,13 @@
             <div class="section-card-header">
                 <div>
                     <h2 class="section-card-title">📦 Product Inventory &amp; Mobile Assignment</h2>
-                    <p class="section-card-sub">Manage stock quantities, enable/disable products, add/remove backend products, and assign specific winner mobile numbers per product.</p>
+                    <p class="section-card-sub">Manage stock quantities, enable/disable products, add/remove products, and assign specific winner mobile numbers. Spin updates automatically.</p>
                 </div>
                 <button id="btnAddProduct" type="button" class="btn btn-gold">➕ Add New Product</button>
             </div>
 
             <div class="backend-rule-note">
-                ℹ️ <strong>Frontend Display Rule:</strong> Adding, editing, disabling, or removing products here strictly controls backend winner allocation &amp; stock. The frontend Lucky Draw wheel products stay unchanged.
+                🔄 <strong>Auto-Synced with Spin:</strong> Adding, updating, enabling/disabling, or deleting products here automatically updates the live Lucky Draw Spin product list &amp; catalog. Product images are fetched automatically from the product name.
             </div>
 
             <div id="inventoryAlert" class="special-alert" style="margin-bottom: 1rem;"></div>
@@ -1351,7 +1351,16 @@
     <script>
         // Configuration
         const configEndpoint = typeof CAMPAIGN_CONFIG !== 'undefined' ? CAMPAIGN_CONFIG.apiEndpoint : '';
-        let d1WorkerUrl = configEndpoint || localStorage.getItem('rsm_worker_url') || '';
+        let d1WorkerUrl = localStorage.getItem('rsm_worker_url') || (typeof window !== 'undefined' && window.location && window.location.hostname.endsWith('.workers.dev') ? window.location.origin : configEndpoint) || '';
+        let workerUrlResolved = Boolean(localStorage.getItem('rsm_worker_url') || (typeof window !== 'undefined' && window.location && window.location.hostname.endsWith('.workers.dev')));
+        async function ensureWorkerUrlResolved() {
+            if (workerUrlResolved) return d1WorkerUrl;
+            if (typeof window.resolveLuckyDrawApiBase === 'function') {
+                d1WorkerUrl = await window.resolveLuckyDrawApiBase();
+            }
+            workerUrlResolved = true;
+            return d1WorkerUrl;
+        }
         let allLeads = [];
 
         function normalizeMobile(raw) {
@@ -1381,25 +1390,24 @@
             const pin = adminPin.value.trim();
             if (!pin) return;
 
+            await ensureWorkerUrlResolved();
             let authenticated = false;
             let errorMessage = 'Invalid Passcode! Please try again.';
-            if (d1WorkerUrl) {
-                try {
-                    const res = await fetch(`${d1WorkerUrl}/api/admin/auth`, {
-                        method: 'POST',
-                        headers: { 'X-Admin-Key': pin }
-                    });
-                    if (res.ok) {
-                        authenticated = true;
-                    } else if (res.status === 401) {
-                        authenticated = false;
-                    } else {
-                        errorMessage = `Server error (${res.status}). Please try again.`;
-                    }
-                } catch (err) {
-                    console.warn('Auth check error:', err);
-                    errorMessage = 'Could not reach Cloudflare Worker. Please check internet connection.';
+            try {
+                const res = await fetch(`${d1WorkerUrl}/api/admin/auth`, {
+                    method: 'POST',
+                    headers: { 'X-Admin-Key': pin }
+                });
+                if (res.ok) {
+                    authenticated = true;
+                } else if (res.status === 401) {
+                    authenticated = false;
+                } else {
+                    errorMessage = `Server error (${res.status}). Please try again.`;
                 }
+            } catch (err) {
+                console.warn('Auth check error:', err);
+                errorMessage = 'Could not reach Cloudflare Worker. Please check internet connection.';
             }
 
             if (authenticated) {
@@ -1637,6 +1645,7 @@
         }
 
         function loadLocalLeads() {
+            const spunBills = JSON.parse(localStorage.getItem('rsm_spun_bills') || '{}');
             const spunMap = JSON.parse(localStorage.getItem('aura_spun_mobiles') || '{}');
             const participant = JSON.parse(localStorage.getItem('aura_participant') || 'null');
             const lastPrize = JSON.parse(localStorage.getItem('aura_last_prize') || 'null');
@@ -1644,7 +1653,23 @@
             const localList = [];
             let idCounter = 1;
 
-            // Extract from spun mobiles map
+            // Extract from bill-keyed spins first
+            Object.keys(spunBills).forEach(billKey => {
+                const item = spunBills[billKey];
+                localList.push({
+                    id: idCounter++,
+                    fullName: item.fullName || 'Verified Participant',
+                    mobile: item.mobile || '-',
+                    billNo: item.billNo || billKey,
+                    ticketId: item.ticketId || ('#RSM-' + Math.floor(100000 + Math.random() * 900000)),
+                    prizeWon: item.prize ? (item.prize.name || item.prize.shortName) : 'Reward Won',
+                    prizeTier: item.prize ? item.prize.tier : 'reward',
+                    claimCode: item.claimCode || ('WIN-' + Math.floor(1000 + Math.random() * 9000) + '-SEONI'),
+                    createdAt: item.spunAt ? item.spunAt.replace('T', ' ').substring(0, 19) : 'Recently'
+                });
+            });
+
+            // Include any legacy mobile-keyed entries if present
             Object.keys(spunMap).forEach(mob => {
                 const item = spunMap[mob];
                 localList.push({
@@ -1729,13 +1754,20 @@
             }
         }
 
+        function resolveAdminProductImg(url) {
+            const raw = String(url || '').trim();
+            if (!raw) return '../assets/images/prizes/prize_placeholder.svg';
+            if (/^(https?:|data:|\/)/i.test(raw)) return raw;
+            return '../' + raw.replace(/^\.?\//, '');
+        }
+
         function renderProductsInventory(products) {
             const tbody = document.getElementById('productsInventoryBody');
             if (!products || products.length === 0) {
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="5" class="empty-leads-notice" style="padding: 2rem;">
-                            No products configured in backend inventory.
+                            No products configured in inventory.
                         </td>
                     </tr>
                 `;
@@ -1746,9 +1778,11 @@
                 const qty = Math.max(0, Number(p.quantity) || 0);
                 const enabled = Number(p.isEnabled) === 1;
                 const key = escapeHtml(p.productKey);
-                const scopeBadge = Number(p.isFrontendWheel) === 1
-                    ? `<span class="scope-tag">Wheel Product</span>`
-                    : `<span class="scope-tag backend-only">Backend Only</span>`;
+                const dbId = p.dbId || p.id || '-';
+                const imgSrc = escapeHtml(resolveAdminProductImg(p.imageUrl));
+                const scopeBadge = enabled
+                    ? `<span class="scope-tag">Synced to Spin • ID #${escapeHtml(dbId)}</span>`
+                    : `<span class="scope-tag backend-only">Disabled (Hidden) • ID #${escapeHtml(dbId)}</span>`;
                 const stockBadge = qty === 0
                     ? `<span class="status-badge removed" style="color:var(--coral); border-color:rgba(255,118,117,0.4);">Out of Stock</span>`
                     : '';
@@ -1756,9 +1790,14 @@
                 return `
                     <tr data-product-key="${key}">
                         <td>
-                            <div class="customer-name">${escapeHtml(p.name)}</div>
-                            <div style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(p.valueText || p.category || '')} • Weight: ${Number(p.weight) || 10}</div>
-                            ${scopeBadge}
+                            <div style="display:flex; align-items:center; gap:0.75rem;">
+                                <img src="${imgSrc}" alt="${escapeHtml(p.name)}" onerror="this.onerror=null;this.src='../assets/images/prizes/prize_placeholder.svg';" style="width:44px; height:44px; border-radius:50%; object-fit:contain; background:#f1f5f9; padding:4px; border:1px solid var(--border-highlight); flex-shrink:0;">
+                                <div>
+                                    <div class="customer-name">${escapeHtml(p.name)}</div>
+                                    <div style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(p.valueText || p.category || '')} • Weight: ${Number(p.weight) || 10}</div>
+                                    ${scopeBadge}
+                                </div>
+                            </div>
                         </td>
                         <td>
                             <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
@@ -1859,7 +1898,7 @@
         };
 
         window.deleteProduct = async (key, name) => {
-            if (!confirm(`Remove "${name}" from backend configuration? (Frontend wheel remains unchanged.)`)) return;
+            if (!confirm(`Remove "${name}"? It will also be automatically removed from the Spin product list.`)) return;
             try {
                 const res = await fetch(`${d1WorkerUrl}/api/admin/products?key=${encodeURIComponent(key)}`, {
                     method: 'DELETE',
@@ -1867,9 +1906,10 @@
                 });
                 const data = await res.json();
                 if (res.ok && data.success) {
-                    showInventoryAlert(`Removed "${name}" from backend configuration.`, 'success');
+                    showInventoryAlert(`Removed "${name}" from inventory and Spin.`, 'success');
                     fetchProducts();
                     fetchSpecialWinner();
+                    fetchWinnerHistory();
                 } else {
                     showInventoryAlert(data.error || 'Failed to remove product.', 'error');
                 }
@@ -1879,7 +1919,7 @@
         };
 
         document.getElementById('btnAddProduct').addEventListener('click', () => {
-            document.getElementById('productModalTitle').textContent = '➕ Add Backend Product';
+            document.getElementById('productModalTitle').textContent = '➕ Add Product to Spin';
             document.getElementById('prodEditKey').value = '';
             productForm.reset();
             document.getElementById('prodTier').value = 'reward';
@@ -2220,7 +2260,8 @@
             }
         }, 30000);
 
-        function initDashboard() {
+        async function initDashboard() {
+            await ensureWorkerUrlResolved();
             fetchLeads();
             fetchSpecialWinner();
             fetchProducts();

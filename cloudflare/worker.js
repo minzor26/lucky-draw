@@ -1,10 +1,29 @@
 /**
  * RS MOBILE SEONI - CLOUDFLARE WORKER FOR D1 DATABASE & STATIC ASSETS
- * Handles backend-authoritative prize selection, atomic quantity inventory,
- * product-wise mobile assignment, admin management, winner history, and static serving.
+ * Handles backend-authoritative prize selection, automatic product-to-spin sync,
+ * Bill Number atomic uniqueness, automatic product image lookup/fallback,
+ * atomic quantity inventory, product-wise mobile assignment, and static serving.
  */
 
 let schemaChecked = false;
+
+const DEFAULT_PLACEHOLDER_IMAGE = 'assets/images/prizes/prize_placeholder.svg';
+
+const TIER_STYLING = {
+    grand: { accentColor: '#FFB800', glowColor: 'rgba(255, 184, 0, 0.45)', icon: 'trophy' },
+    premium: { accentColor: '#00F2FE', glowColor: 'rgba(0, 242, 254, 0.45)', icon: 'headphones' },
+    special: { accentColor: '#B537F2', glowColor: 'rgba(181, 55, 242, 0.45)', icon: 'sparkle' },
+    reward: { accentColor: '#00F5A0', glowColor: 'rgba(0, 245, 160, 0.45)', icon: 'gift' }
+};
+
+const EXTRA_ACCENT_PALETTE = [
+    { accentColor: '#00F5A0', glowColor: 'rgba(0, 245, 160, 0.45)' },
+    { accentColor: '#FFA502', glowColor: 'rgba(255, 165, 2, 0.45)' },
+    { accentColor: '#FF7675', glowColor: 'rgba(255, 118, 117, 0.45)' },
+    { accentColor: '#E84393', glowColor: 'rgba(232, 67, 147, 0.45)' },
+    { accentColor: '#0984E3', glowColor: 'rgba(9, 132, 227, 0.45)' },
+    { accentColor: '#B537F2', glowColor: 'rgba(181, 55, 242, 0.45)' }
+];
 
 const DEFAULT_PRODUCTS = [
     {
@@ -16,6 +35,10 @@ const DEFAULT_PRODUCTS = [
         badge: 'Tier 1 • Ultimate',
         value_text: '₹1,44,900',
         description: 'Titanium aerospace chassis, 48MP Fusion camera system, A18 Pro Bionic processor, and Super Retina XDR OLED display.',
+        image_url: 'assets/images/prizes/prize_iphone_16.png',
+        accent_color: '#FFB800',
+        glow_color: 'rgba(255, 184, 0, 0.45)',
+        icon: 'trophy',
         weight: 3,
         quantity: 1,
         is_frontend_wheel: 1
@@ -29,6 +52,10 @@ const DEFAULT_PRODUCTS = [
         badge: 'Tier 2 • Hi-Fi',
         value_text: '₹9,999',
         description: 'Studio-tuned active noise cancellation wireless headphones with spatial audio, memory foam earcups, and 60-hour battery life.',
+        image_url: 'assets/images/prizes/prize_anc_headphones.png',
+        accent_color: '#00F2FE',
+        glow_color: 'rgba(0, 242, 254, 0.45)',
+        icon: 'headphones',
         weight: 8,
         quantity: 5,
         is_frontend_wheel: 1
@@ -42,6 +69,10 @@ const DEFAULT_PRODUCTS = [
         badge: 'Tier 3 • Lifestyle',
         value_text: '₹4,999',
         description: 'Ultra HD AMOLED curved display, Bluetooth calling, continuous heart rate & SpO2 health tracking, and 12-day battery life.',
+        image_url: 'assets/images/prizes/prize_smart_watch.png',
+        accent_color: '#B537F2',
+        glow_color: 'rgba(181, 55, 242, 0.45)',
+        icon: 'watch',
         weight: 12,
         quantity: 5,
         is_frontend_wheel: 1
@@ -55,6 +86,10 @@ const DEFAULT_PRODUCTS = [
         badge: 'Audio Gear',
         value_text: '₹2,999',
         description: 'Deep punchy 360° stereo bass sound, IPX7 waterproof body, ambient RGB beat lighting, and 14-hour continuous playtime.',
+        image_url: 'assets/images/prizes/prize_bt_speaker.png',
+        accent_color: '#00F5A0',
+        glow_color: 'rgba(0, 245, 160, 0.45)',
+        icon: 'speaker',
         weight: 15,
         quantity: 10,
         is_frontend_wheel: 1
@@ -68,6 +103,10 @@ const DEFAULT_PRODUCTS = [
         badge: 'Power Gear',
         value_text: '₹1,999',
         description: 'High-capacity 22.5W dual-port Quick Charge power bank with digital LED battery percentage display and multi-device protection.',
+        image_url: 'assets/images/prizes/prize_power_bank.png',
+        accent_color: '#FFA502',
+        glow_color: 'rgba(255, 165, 2, 0.45)',
+        icon: 'powerbank',
         weight: 18,
         quantity: 10,
         is_frontend_wheel: 1
@@ -81,6 +120,10 @@ const DEFAULT_PRODUCTS = [
         badge: 'Assured Gift',
         value_text: '₹699',
         description: 'High-definition sound with rich deep bass response, gold-plated audio jack, inline HD microphone, and tangle-resistant braided cord.',
+        image_url: 'assets/images/prizes/prize_earphones.png',
+        accent_color: '#FF7675',
+        glow_color: 'rgba(255, 118, 117, 0.45)',
+        icon: 'earphones',
         weight: 22,
         quantity: 20,
         is_frontend_wheel: 1
@@ -94,6 +137,10 @@ const DEFAULT_PRODUCTS = [
         badge: 'Assured Gift',
         value_text: '₹499',
         description: 'Custom shock-absorbing dual-layer bumper case with elevated camera lens bezel, metallic buttons, and anti-yellowing matte texture.',
+        image_url: 'assets/images/prizes/prize_phone_cover.png',
+        accent_color: '#E84393',
+        glow_color: 'rgba(232, 67, 147, 0.45)',
+        icon: 'case',
         weight: 24,
         quantity: 25,
         is_frontend_wheel: 1
@@ -107,11 +154,17 @@ const DEFAULT_PRODUCTS = [
         badge: 'Assured Gift',
         value_text: '₹349',
         description: 'Heavy-duty 65W fast-charging Type-C braided cable engineered with Kevlar-reinforced wiring and premium zinc alloy connectors.',
+        image_url: 'assets/images/prizes/prize_fast_cable.png',
+        accent_color: '#0984E3',
+        glow_color: 'rgba(9, 132, 227, 0.45)',
+        icon: 'cable',
         weight: 26,
         quantity: 25,
         is_frontend_wheel: 1
     }
 ];
+
+const IRRELEVANT_IMAGE_PATTERN = /\b(ship|sailboat|yacht|vessel|harbor|fruit|tree|flower|map_of|flag_of|coat_of_arms|signature|diagram|chart|screenshot|portrait|statue)\b/i;
 
 function normalizeMobile(raw) {
     let digits = String(raw || '').replace(/[^0-9]/g, '');
@@ -125,6 +178,13 @@ function normalizeMobile(raw) {
     return digits;
 }
 
+function normalizeBillNo(raw) {
+    return String(raw || '')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .toUpperCase();
+}
+
 function slugifyProductKey(name) {
     const base = String(name || 'product')
         .toLowerCase()
@@ -132,6 +192,18 @@ function slugifyProductKey(name) {
         .replace(/^_+|_+$/g, '')
         .slice(0, 32) || 'product';
     return `${base}_${Date.now().toString(36).slice(-4)}`;
+}
+
+function getStylingForProduct(tier, seedNumber = 0) {
+    if (TIER_STYLING[tier] && tier !== 'reward') {
+        return TIER_STYLING[tier];
+    }
+    const palette = EXTRA_ACCENT_PALETTE[Math.abs(seedNumber) % EXTRA_ACCENT_PALETTE.length];
+    return {
+        accentColor: palette.accentColor,
+        glowColor: palette.glowColor,
+        icon: (TIER_STYLING[tier] && TIER_STYLING[tier].icon) || 'gift'
+    };
 }
 
 function pickWeightedProduct(candidates) {
@@ -157,24 +229,181 @@ function isAuthorizedAdmin(request, env) {
     return Boolean(providedKey && providedKey === expectedKey);
 }
 
+function buildImageSearchQueries(productName, category) {
+    const clean = String(productName || '')
+        .replace(/[()[\]{}]/g, ' ')
+        .replace(/\b(grand prize|assured gift|special gift|tier \d+)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const queries = [];
+    if (clean) queries.push(clean);
+
+    // Strip marketing specs (wattage, mAh, version numbers) to improve search accuracy
+    const simplified = clean
+        .replace(/\b\d+\s*(w|mah|gb|tb|mm|inch|pin|in-1)\b/gi, ' ')
+        .replace(/\b(pro|max|ultra|plus|mini|mega|super|assured|special|premium|gift|original)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    // Disambiguate electronics brands that collide with common nouns (e.g., Boat Neckband, Apple AirPods)
+    const audioTerms = /\b(neckband|earphone|earphones|earbuds|buds|headphone|headphones|speaker|tws|audio)\b/i;
+    if (/\bboat\b/i.test(clean) && audioTerms.test(clean)) {
+        const noBrand = simplified.replace(/\bboat\b/gi, '').trim();
+        if (noBrand) queries.push(`wireless ${noBrand}`);
+    } else if (/\bapple\b/i.test(clean) && !/\bapple iphone\b/i.test(clean)) {
+        const noApple = simplified.replace(/\bapple\b/gi, '').trim();
+        if (noApple) queries.push(noApple);
+    }
+
+    if (simplified && simplified.toLowerCase() !== clean.toLowerCase()) {
+        queries.push(simplified);
+    }
+
+    if (category && simplified && !simplified.toLowerCase().includes('gift')) {
+        queries.push(`${simplified} gadget`);
+    }
+
+    return [...new Set(queries.filter(q => q.length >= 2))];
+}
+
+function isUsableImageCandidate(url, title, mime, width, height, usedUrls) {
+    if (!url || !/^https:\/\//i.test(url)) return false;
+    if (usedUrls.has(url)) return false;
+    if (/\.(svg|pdf|ogv|ogg|webm|tif|tiff|gif)(\?|$)/i.test(url)) return false;
+    if (mime && !/^image\/(jpeg|jpg|png|webp)$/i.test(mime)) return false;
+    if (width && width < 140) return false;
+    if (height && height < 140) return false;
+    const text = `${title || ''} ${url}`.toLowerCase();
+    if (IRRELEVANT_IMAGE_PATTERN.test(text)) return false;
+    return true;
+}
+
+async function fetchJsonWithTimeout(url, timeoutMs = 3500) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+        const res = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+                'User-Agent': 'RSMobileSeoni-LuckyDraw/1.0 (https://rsmobileseoni.com)'
+            },
+            signal: controller ? controller.signal : undefined
+        });
+        if (!res.ok) return null;
+        return await res.json();
+    } catch (e) {
+        return null;
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
+async function verifyImageReachable(url, timeoutMs = 2000) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+        const res = await fetch(url, {
+            method: 'HEAD',
+            headers: { 'User-Agent': 'RSMobileSeoni-LuckyDraw/1.0' },
+            signal: controller ? controller.signal : undefined
+        });
+        return res.ok || res.status === 405;
+    } catch (e) {
+        return false;
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
+/**
+ * Automatically search for a relevant, non-duplicate product image using product name.
+ * Falls back cleanly to DEFAULT_PLACEHOLDER_IMAGE when offline or no suitable match exists.
+ */
+async function resolveAutoProductImage(db, name, category = '') {
+    const { results: existingRows } = await db.prepare(
+        "SELECT image_url FROM products WHERE image_url IS NOT NULL AND image_url != ''"
+    ).all();
+    const usedUrls = new Set((existingRows || []).map(r => String(r.image_url).trim()));
+    const queries = buildImageSearchQueries(name, category);
+
+    for (const q of queries) {
+        // 1. Wikipedia PageImages (clean product hero images)
+        const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&origin=*`;
+        const wikiData = await fetchJsonWithTimeout(wikiUrl, 3200);
+        if (wikiData && wikiData.query && wikiData.query.pages) {
+            const pages = Object.values(wikiData.query.pages).sort((a, b) => (a.index || 99) - (b.index || 99));
+            for (const page of pages) {
+                const thumb = page.thumbnail;
+                if (!thumb || !thumb.source) continue;
+                if (isUsableImageCandidate(thumb.source, page.title, '', thumb.width, thumb.height, usedUrls)) {
+                    if (await verifyImageReachable(thumb.source)) {
+                        return { imageUrl: thumb.source, source: 'wikipedia' };
+                    }
+                }
+            }
+        }
+
+        // 2. Wikimedia Commons bitmap file search
+        const commonsUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent('filetype:bitmap ' + q)}&gsrlimit=8&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=500&format=json&origin=*`;
+        const commonsData = await fetchJsonWithTimeout(commonsUrl, 3200);
+        if (commonsData && commonsData.query && commonsData.query.pages) {
+            const pages = Object.values(commonsData.query.pages).sort((a, b) => (a.index || 99) - (b.index || 99));
+            for (const page of pages) {
+                const info = Array.isArray(page.imageinfo) ? page.imageinfo[0] : null;
+                if (!info) continue;
+                const candidate = info.thumburl || info.url;
+                if (isUsableImageCandidate(candidate, page.title, info.mime, info.width, info.height, usedUrls)) {
+                    if (await verifyImageReachable(candidate)) {
+                        return { imageUrl: candidate, source: 'wikimedia' };
+                    }
+                }
+            }
+        }
+
+        // 3. Openverse unauthenticated image API
+        const openverseUrl = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=10&extension=jpg,png,webp`;
+        const ovData = await fetchJsonWithTimeout(openverseUrl, 3200);
+        if (ovData && Array.isArray(ovData.results)) {
+            for (const item of ovData.results) {
+                const candidate = item.thumbnail || item.url;
+                if (isUsableImageCandidate(candidate, item.title, '', item.width, item.height, usedUrls)) {
+                    if (await verifyImageReachable(candidate)) {
+                        return { imageUrl: candidate, source: 'openverse' };
+                    }
+                }
+            }
+        }
+    }
+
+    return { imageUrl: DEFAULT_PLACEHOLDER_IMAGE, source: 'placeholder' };
+}
+
 async function ensureLeadsSchema(db) {
     if (schemaChecked) return;
     try {
-        const cols = await db.prepare('PRAGMA table_info(leads)').all();
-        const colNames = (cols.results || []).map(c => c.name);
-        if (!colNames.includes('bill_no')) {
+        const leadCols = await db.prepare('PRAGMA table_info(leads)').all();
+        const leadColNames = (leadCols.results || []).map(c => c.name);
+        if (!leadColNames.includes('bill_no')) {
             await db.prepare("ALTER TABLE leads ADD COLUMN bill_no TEXT DEFAULT ''").run();
         }
-        if (!colNames.includes('is_special_winner')) {
+        if (!leadColNames.includes('bill_no_normalized')) {
+            await db.prepare("ALTER TABLE leads ADD COLUMN bill_no_normalized TEXT DEFAULT ''").run();
+        }
+        if (!leadColNames.includes('is_special_winner')) {
             await db.prepare('ALTER TABLE leads ADD COLUMN is_special_winner INTEGER DEFAULT 0').run();
         }
-        if (!colNames.includes('product_key')) {
+        if (!leadColNames.includes('product_id')) {
+            await db.prepare('ALTER TABLE leads ADD COLUMN product_id INTEGER DEFAULT NULL').run();
+        }
+        if (!leadColNames.includes('product_key')) {
             await db.prepare("ALTER TABLE leads ADD COLUMN product_key TEXT DEFAULT ''").run();
         }
-        if (!colNames.includes('assigned_mobile')) {
+        if (!leadColNames.includes('assigned_mobile')) {
             await db.prepare("ALTER TABLE leads ADD COLUMN assigned_mobile TEXT DEFAULT ''").run();
         }
-        if (!colNames.includes('winner_status')) {
+        if (!leadColNames.includes('winner_status')) {
             await db.prepare("ALTER TABLE leads ADD COLUMN winner_status TEXT DEFAULT 'Won'").run();
         }
 
@@ -207,26 +436,100 @@ async function ensureLeadsSchema(db) {
                 badge TEXT DEFAULT 'Assured Gift',
                 value_text TEXT DEFAULT '',
                 description TEXT DEFAULT '',
+                image_url TEXT DEFAULT '',
+                accent_color TEXT DEFAULT '',
+                glow_color TEXT DEFAULT '',
+                icon TEXT DEFAULT 'gift',
                 weight INTEGER NOT NULL DEFAULT 10,
                 quantity INTEGER NOT NULL DEFAULT 10,
                 assigned_mobile TEXT DEFAULT '',
                 is_enabled INTEGER NOT NULL DEFAULT 1,
-                is_frontend_wheel INTEGER NOT NULL DEFAULT 0,
+                is_frontend_wheel INTEGER NOT NULL DEFAULT 1,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
             )
         `).run();
 
+        const prodCols = await db.prepare('PRAGMA table_info(products)').all();
+        const prodColNames = (prodCols.results || []).map(c => c.name);
+        if (!prodColNames.includes('image_url')) {
+            await db.prepare("ALTER TABLE products ADD COLUMN image_url TEXT DEFAULT ''").run();
+        }
+        if (!prodColNames.includes('accent_color')) {
+            await db.prepare("ALTER TABLE products ADD COLUMN accent_color TEXT DEFAULT ''").run();
+        }
+        if (!prodColNames.includes('glow_color')) {
+            await db.prepare("ALTER TABLE products ADD COLUMN glow_color TEXT DEFAULT ''").run();
+        }
+        if (!prodColNames.includes('icon')) {
+            await db.prepare("ALTER TABLE products ADD COLUMN icon TEXT DEFAULT 'gift'").run();
+        }
+
         await db.prepare('CREATE INDEX IF NOT EXISTS idx_products_assigned_mobile ON products(assigned_mobile, is_enabled, quantity)').run();
 
-        // Seed existing 8 products ONLY when products table is completely empty
+        await db.prepare(`
+            CREATE TABLE IF NOT EXISTS used_bill_numbers (
+                bill_no_normalized TEXT PRIMARY KEY,
+                bill_no TEXT NOT NULL,
+                lead_id INTEGER DEFAULT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        `).run();
+
+        await db.prepare(`
+            CREATE TABLE IF NOT EXISTS app_settings (
+                setting_key TEXT PRIMARY KEY,
+                setting_value TEXT NOT NULL
+            )
+        `).run();
+
+        // Safe migration of existing historical leads to normalized Bill Number tracking (preserves all records)
+        await db.prepare(`
+            UPDATE leads
+            SET bill_no_normalized = UPPER(TRIM(bill_no))
+            WHERE (bill_no_normalized IS NULL OR bill_no_normalized = '')
+              AND bill_no IS NOT NULL
+              AND TRIM(bill_no) != ''
+        `).run();
+
+        await db.prepare('CREATE INDEX IF NOT EXISTS idx_leads_mobile ON leads(mobile)').run();
+        await db.prepare('CREATE INDEX IF NOT EXISTS idx_leads_bill_norm ON leads(bill_no_normalized)').run();
+
+        await db.prepare(`
+            INSERT OR IGNORE INTO used_bill_numbers (bill_no_normalized, bill_no, lead_id, created_at)
+            SELECT bill_no_normalized, TRIM(bill_no), MIN(id), MIN(created_at)
+            FROM leads
+            WHERE bill_no_normalized IS NOT NULL AND bill_no_normalized != ''
+            GROUP BY bill_no_normalized
+        `).run();
+
+        // Create partial UNIQUE index on leads if existing non-empty bill numbers have no historical duplicates
+        try {
+            await db.prepare(`
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_leads_bill_no_unique
+                ON leads(bill_no_normalized)
+                WHERE bill_no_normalized IS NOT NULL AND bill_no_normalized != ''
+            `).run();
+        } catch (idxErr) {
+            // Legacy historical duplicates stay preserved; used_bill_numbers PRIMARY KEY still blocks new duplicates atomically
+            console.warn('Partial unique index notice (preserved legacy rows):', idxErr.message);
+        }
+
+        // Seed initial 8 products ONLY on initial setup (never re-add after deliberate deletions)
+        const seededSetting = await db.prepare(
+            "SELECT setting_value FROM app_settings WHERE setting_key = 'products_seeded' LIMIT 1"
+        ).first();
         const countRow = await db.prepare('SELECT COUNT(*) AS cnt FROM products').first();
-        if (!countRow || Number(countRow.cnt) === 0) {
+        const existingCount = countRow ? Number(countRow.cnt) : 0;
+
+        if (!seededSetting && existingCount === 0) {
             for (const p of DEFAULT_PRODUCTS) {
                 await db.prepare(`
                     INSERT OR IGNORE INTO products (
-                        product_key, name, short_name, category, tier, badge, value_text, description, weight, quantity, assigned_mobile, is_enabled, is_frontend_wheel, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 1, ?, datetime('now', '+5 hours', '+30 minutes'), datetime('now', '+5 hours', '+30 minutes'))
+                        product_key, name, short_name, category, tier, badge, value_text, description,
+                        image_url, accent_color, glow_color, icon,
+                        weight, quantity, assigned_mobile, is_enabled, is_frontend_wheel, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 1, ?, datetime('now', '+5 hours', '+30 minutes'), datetime('now', '+5 hours', '+30 minutes'))
                 `).bind(
                     p.product_key,
                     p.name,
@@ -236,6 +539,10 @@ async function ensureLeadsSchema(db) {
                     p.badge,
                     p.value_text,
                     p.description,
+                    p.image_url,
+                    p.accent_color,
+                    p.glow_color,
+                    p.icon,
                     p.weight,
                     p.quantity,
                     p.is_frontend_wheel
@@ -257,6 +564,39 @@ async function ensureLeadsSchema(db) {
             }
         }
 
+        if (!seededSetting) {
+            await db.prepare(
+                "INSERT OR IGNORE INTO app_settings (setting_key, setting_value) VALUES ('products_seeded', '1')"
+            ).run();
+        }
+
+        // Backfill image_url & styling on existing products from migration without overwriting custom edits
+        for (const p of DEFAULT_PRODUCTS) {
+            await db.prepare(`
+                UPDATE products
+                SET image_url = CASE WHEN image_url IS NULL OR image_url = '' THEN ? ELSE image_url END,
+                    accent_color = CASE WHEN accent_color IS NULL OR accent_color = '' THEN ? ELSE accent_color END,
+                    glow_color = CASE WHEN glow_color IS NULL OR glow_color = '' THEN ? ELSE glow_color END,
+                    icon = CASE WHEN icon IS NULL OR icon = '' THEN ? ELSE icon END,
+                    is_frontend_wheel = 1
+                WHERE product_key = ?
+            `).bind(p.image_url, p.accent_color, p.glow_color, p.icon, p.product_key).run();
+        }
+
+        await db.prepare(`
+            UPDATE products
+            SET image_url = ?,
+                is_frontend_wheel = 1
+            WHERE image_url IS NULL OR image_url = ''
+        `).bind(DEFAULT_PLACEHOLDER_IMAGE).run();
+
+        // Backfill leads.product_id cleanly using matching product_key where available
+        await db.prepare(`
+            UPDATE leads
+            SET product_id = (SELECT p.id FROM products p WHERE p.product_key = leads.product_key LIMIT 1)
+            WHERE product_id IS NULL AND product_key IS NOT NULL AND product_key != ''
+        `).run();
+
         schemaChecked = true;
     } catch (e) {
         console.warn('Schema check notice:', e);
@@ -264,11 +604,10 @@ async function ensureLeadsSchema(db) {
 }
 
 async function syncSpecialWinnerRecord(db, productKey, productName, mobile) {
-    // Archive/replace previous active assignment for this specific productKey
     await db.prepare(`
         UPDATE special_winner
         SET is_active = 0,
-            status = CASE WHEN status = 'Pending' THEN 'Replaced' ELSE status END
+            status = CASE WHEN status = 'Pending' THEN 'Removed' ELSE status END
         WHERE is_active = 1 AND prize_id = ?
     `).bind(productKey).run();
 
@@ -278,6 +617,18 @@ async function syncSpecialWinnerRecord(db, productKey, productName, mobile) {
             VALUES (?, ?, ?, 'Pending', datetime('now', '+5 hours', '+30 minutes'), 1)
         `).bind(mobile, productKey, productName).run();
     }
+}
+
+async function checkBillNumberUsed(db, billNoNormalized) {
+    const claimed = await db.prepare(
+        'SELECT bill_no_normalized FROM used_bill_numbers WHERE bill_no_normalized = ? LIMIT 1'
+    ).bind(billNoNormalized).first();
+    if (claimed) return true;
+
+    const existingLead = await db.prepare(
+        'SELECT id FROM leads WHERE bill_no_normalized = ? OR UPPER(TRIM(bill_no)) = ? LIMIT 1'
+    ).bind(billNoNormalized, billNoNormalized).first();
+    return Boolean(existingLead);
 }
 
 export default {
@@ -302,6 +653,7 @@ export default {
                     status,
                     headers: {
                         'Content-Type': 'application/json',
+                        'Cache-Control': 'no-store',
                         ...corsHeaders
                     }
                 });
@@ -333,6 +685,84 @@ export default {
             await ensureLeadsSchema(env.DB);
 
             // ----------------------------------------------------------------
+            // PUBLIC: GET /api/products (Active synchronized Spin product list)
+            // Returns enabled products with auto-assigned image URL and DB ID.
+            // Never exposes assigned_mobile to public clients.
+            // ----------------------------------------------------------------
+            if (path === '/api/products' && request.method === 'GET') {
+                const { results } = await env.DB.prepare(`
+                    SELECT id, product_key AS productKey, name, short_name AS shortName,
+                           category, tier, badge, value_text AS valueText, description,
+                           image_url AS imageUrl, accent_color AS accentColor,
+                           glow_color AS glowColor, icon, weight, quantity
+                    FROM products
+                    WHERE is_enabled = 1
+                    ORDER BY id ASC
+                `).all();
+
+                const products = (results || []).map((row, idx) => {
+                    const fallbackStyle = getStylingForProduct(row.tier, row.id || idx);
+                    return {
+                        id: row.productKey,
+                        dbId: row.id,
+                        productKey: row.productKey,
+                        name: row.name,
+                        shortName: row.shortName,
+                        category: row.category || 'Special Gift',
+                        tier: row.tier || 'reward',
+                        badge: row.badge || 'Assured Gift',
+                        value: row.valueText || '',
+                        description: row.description || `Congratulations! You have won ${row.name}!`,
+                        image: row.imageUrl || DEFAULT_PLACEHOLDER_IMAGE,
+                        accentColor: row.accentColor || fallbackStyle.accentColor,
+                        glowColor: row.glowColor || fallbackStyle.glowColor,
+                        icon: row.icon || fallbackStyle.icon,
+                        isWinner: true,
+                        weight: Number(row.weight) || 10,
+                        inStock: Number(row.quantity) > 0,
+                        congratulationText: `You have won ${row.name}!`
+                    };
+                });
+
+                return jsonResponse({ success: true, products });
+            }
+
+            // ----------------------------------------------------------------
+            // PUBLIC: GET or POST /api/check-bill (Validate Bill Number uniqueness)
+            // ----------------------------------------------------------------
+            if (path === '/api/check-bill' && (request.method === 'GET' || request.method === 'POST')) {
+                let rawBill = url.searchParams.get('billNo') || '';
+                if (request.method === 'POST') {
+                    const body = await request.json();
+                    rawBill = body.billNo || '';
+                }
+                const billNoNormalized = normalizeBillNo(rawBill);
+                if (!billNoNormalized) {
+                    return jsonResponse({
+                        success: false,
+                        available: false,
+                        error: 'Valid Bill Number is required.'
+                    }, 400);
+                }
+
+                const used = await checkBillNumberUsed(env.DB, billNoNormalized);
+                if (used) {
+                    return jsonResponse({
+                        success: true,
+                        available: false,
+                        billAlreadyUsed: true,
+                        message: 'This Bill Number has already been used for the Spin.'
+                    });
+                }
+
+                return jsonResponse({
+                    success: true,
+                    available: true,
+                    billAlreadyUsed: false
+                });
+            }
+
+            // ----------------------------------------------------------------
             // ADMIN AUTH VERIFICATION: POST /api/admin/auth
             // ----------------------------------------------------------------
             if (path === '/api/admin/auth' && request.method === 'POST') {
@@ -351,13 +781,15 @@ export default {
                 }
 
                 const { results } = await env.DB.prepare(`
-                    SELECT id, product_key AS productKey, name, short_name AS shortName,
+                    SELECT id, id AS dbId, product_key AS productKey, name, short_name AS shortName,
                            category, tier, badge, value_text AS valueText, description,
+                           image_url AS imageUrl, accent_color AS accentColor,
+                           glow_color AS glowColor, icon,
                            weight, quantity, assigned_mobile AS assignedMobile,
                            is_enabled AS isEnabled, is_frontend_wheel AS isFrontendWheel,
                            created_at AS createdAt, updated_at AS updatedAt
                     FROM products
-                    ORDER BY is_frontend_wheel DESC, id ASC
+                    ORDER BY id ASC
                 `).all();
 
                 return jsonResponse({
@@ -367,7 +799,7 @@ export default {
             }
 
             // ----------------------------------------------------------------
-            // ADMIN: POST /api/admin/products (Add new backend product)
+            // ADMIN: POST /api/admin/products (Add product & auto-assign image + sync to Spin)
             // ----------------------------------------------------------------
             if (path === '/api/admin/products' && request.method === 'POST') {
                 if (!isAuthorizedAdmin(request, env)) {
@@ -381,7 +813,7 @@ export default {
                 const tier = String(body.tier || 'reward').trim().toLowerCase();
                 const badge = String(body.badge || 'Assured Gift').trim();
                 const valueText = String(body.valueText || '').trim();
-                const description = String(body.description || '').trim();
+                const description = String(body.description || `Congratulations! You have won ${name}!`).trim();
                 const weight = Math.max(1, parseInt(body.weight, 10) || 10);
                 const quantity = Math.max(0, parseInt(body.quantity, 10) || 0);
                 const isEnabled = body.isEnabled === false || body.isEnabled === 0 ? 0 : 1;
@@ -398,17 +830,40 @@ export default {
                     return jsonResponse({ success: false, error: 'Product name must be at least 2 characters.' }, 400);
                 }
 
-                const productKey = slugifyProductKey(name);
+                // Prevent duplicate existing product additions
+                const duplicateProduct = await env.DB.prepare(
+                    'SELECT id, product_key, name FROM products WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1'
+                ).bind(name).first();
+                if (duplicateProduct) {
+                    return jsonResponse({
+                        success: false,
+                        duplicateProduct: true,
+                        error: `Product "${duplicateProduct.name}" already exists in Spin inventory.`
+                    }, 409);
+                }
 
-                await env.DB.prepare(`
+                const productKey = slugifyProductKey(name);
+                const countInfo = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM products').first();
+                const style = getStylingForProduct(tier, (countInfo ? Number(countInfo.cnt) : 0) + 1);
+
+                // Automatic product image integration (admin does NOT need to provide image URL)
+                const autoImage = body.skipAutoImageFetch
+                    ? { imageUrl: DEFAULT_PLACEHOLDER_IMAGE, source: 'placeholder' }
+                    : await resolveAutoProductImage(env.DB, name, category);
+
+                const insertRes = await env.DB.prepare(`
                     INSERT INTO products (
                         product_key, name, short_name, category, tier, badge, value_text, description,
+                        image_url, accent_color, glow_color, icon,
                         weight, quantity, assigned_mobile, is_enabled, is_frontend_wheel, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, datetime('now', '+5 hours', '+30 minutes'), datetime('now', '+5 hours', '+30 minutes'))
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, datetime('now', '+5 hours', '+30 minutes'), datetime('now', '+5 hours', '+30 minutes'))
                 `).bind(
                     productKey, name, shortName, category, tier, badge, valueText, description,
+                    autoImage.imageUrl, style.accentColor, style.glowColor, style.icon,
                     weight, quantity, assignedMobile, isEnabled
                 ).run();
+
+                const dbId = insertRes.meta?.last_row_id || null;
 
                 if (assignedMobile) {
                     await syncSpecialWinnerRecord(env.DB, productKey, shortName || name, assignedMobile);
@@ -416,13 +871,17 @@ export default {
 
                 return jsonResponse({
                     success: true,
+                    id: dbId,
+                    dbId: dbId,
                     productKey,
-                    message: `Product "${name}" added to backend inventory.`
+                    imageUrl: autoImage.imageUrl,
+                    imageSource: autoImage.source,
+                    message: `Product "${name}" added and synchronized to Spin with auto-assigned image.`
                 }, 201);
             }
 
             // ----------------------------------------------------------------
-            // ADMIN: PUT / PATCH /api/admin/products (Update product details, quantity, assigned mobile, enabled)
+            // ADMIN: PUT / PATCH /api/admin/products (Update product details, quantity, mobile, status)
             // ----------------------------------------------------------------
             if ((path === '/api/admin/products' || path === '/api/admin/products/update') && (request.method === 'PUT' || request.method === 'PATCH' || (path === '/api/admin/products/update' && request.method === 'POST'))) {
                 if (!isAuthorizedAdmin(request, env)) {
@@ -431,11 +890,15 @@ export default {
 
                 const body = await request.json();
                 const productKey = String(body.productKey || '').trim();
-                if (!productKey) {
-                    return jsonResponse({ success: false, error: 'productKey is required.' }, 400);
+                const productId = body.id !== undefined ? parseInt(body.id, 10) : (body.dbId !== undefined ? parseInt(body.dbId, 10) : null);
+                if (!productKey && !productId) {
+                    return jsonResponse({ success: false, error: 'productKey or id is required.' }, 400);
                 }
 
-                const existing = await env.DB.prepare('SELECT * FROM products WHERE product_key = ? LIMIT 1').bind(productKey).first();
+                const existing = productId
+                    ? await env.DB.prepare('SELECT * FROM products WHERE id = ? LIMIT 1').bind(productId).first()
+                    : await env.DB.prepare('SELECT * FROM products WHERE product_key = ? LIMIT 1').bind(productKey).first();
+
                 if (!existing) {
                     return jsonResponse({ success: false, error: 'Product not found.' }, 404);
                 }
@@ -449,6 +912,20 @@ export default {
                 const description = body.description !== undefined ? String(body.description).trim() : existing.description;
                 const weight = body.weight !== undefined ? Math.max(1, parseInt(body.weight, 10) || 10) : existing.weight;
                 const isEnabled = body.isEnabled !== undefined ? (body.isEnabled ? 1 : 0) : existing.is_enabled;
+
+                if (!name || name.length < 2) {
+                    return jsonResponse({ success: false, error: 'Product name must be at least 2 characters.' }, 400);
+                }
+
+                // Prevent renaming into an existing duplicate product name
+                if (name.toLowerCase() !== String(existing.name).toLowerCase()) {
+                    const conflict = await env.DB.prepare(
+                        'SELECT id FROM products WHERE LOWER(TRIM(name)) = LOWER(?) AND id != ? LIMIT 1'
+                    ).bind(name, existing.id).first();
+                    if (conflict) {
+                        return jsonResponse({ success: false, error: `Product "${name}" already exists.` }, 409);
+                    }
+                }
 
                 let quantity = existing.quantity;
                 if (body.quantityDelta !== undefined) {
@@ -478,38 +955,48 @@ export default {
                     }
                 }
 
-                if (!name || name.length < 2) {
-                    return jsonResponse({ success: false, error: 'Product name must be at least 2 characters.' }, 400);
+                let imageUrl = existing.image_url || DEFAULT_PLACEHOLDER_IMAGE;
+                if (body.refreshImage || (name.toLowerCase() !== String(existing.name).toLowerCase() && imageUrl === DEFAULT_PLACEHOLDER_IMAGE)) {
+                    const resolved = await resolveAutoProductImage(env.DB, name, category);
+                    imageUrl = resolved.imageUrl;
                 }
 
                 await env.DB.prepare(`
                     UPDATE products
                     SET name = ?, short_name = ?, category = ?, tier = ?, badge = ?, value_text = ?,
-                        description = ?, weight = ?, quantity = ?, assigned_mobile = ?, is_enabled = ?,
+                        description = ?, image_url = ?, weight = ?, quantity = ?, assigned_mobile = ?, is_enabled = ?,
                         updated_at = datetime('now', '+5 hours', '+30 minutes')
-                    WHERE product_key = ?
+                    WHERE id = ?
                 `).bind(
                     name, shortName, category, tier, badge, valueText,
-                    description, weight, quantity, assignedMobile, isEnabled,
-                    productKey
+                    description, imageUrl, weight, quantity, assignedMobile, isEnabled,
+                    existing.id
                 ).run();
 
                 if (mobileChanged) {
-                    await syncSpecialWinnerRecord(env.DB, productKey, productKey === 'grand_prize' ? 'iPhone 16 Pro' : (shortName || name), assignedMobile);
+                    await syncSpecialWinnerRecord(
+                        env.DB,
+                        existing.product_key,
+                        existing.product_key === 'grand_prize' ? 'iPhone 16 Pro' : (shortName || name),
+                        assignedMobile
+                    );
                 }
 
                 return jsonResponse({
                     success: true,
-                    productKey,
+                    id: existing.id,
+                    dbId: existing.id,
+                    productKey: existing.product_key,
+                    imageUrl,
                     quantity,
                     assignedMobile,
                     isEnabled: Boolean(isEnabled),
-                    message: 'Product configuration updated.'
+                    message: 'Product configuration updated and synchronized with Spin.'
                 });
             }
 
             // ----------------------------------------------------------------
-            // ADMIN: DELETE /api/admin/products?key=... (Remove backend product)
+            // ADMIN: DELETE /api/admin/products?key=... (Remove product cleanly without orphans)
             // ----------------------------------------------------------------
             if (path === '/api/admin/products' && request.method === 'DELETE') {
                 if (!isAuthorizedAdmin(request, env)) {
@@ -517,24 +1004,40 @@ export default {
                 }
 
                 const keyFromQuery = url.searchParams.get('key') || '';
+                const idFromQuery = url.searchParams.get('id') || '';
                 let key = keyFromQuery.trim();
-                if (!key) {
+                let idParam = idFromQuery ? parseInt(idFromQuery, 10) : null;
+
+                if (!key && !idParam) {
                     try {
                         const body = await request.json();
                         key = String(body.productKey || '').trim();
+                        if (body.id !== undefined) idParam = parseInt(body.id, 10);
                     } catch (e) {}
                 }
 
-                if (!key) {
-                    return jsonResponse({ success: false, error: 'Product key is required.' }, 400);
+                if (!key && !idParam) {
+                    return jsonResponse({ success: false, error: 'Product key or id is required.' }, 400);
                 }
 
-                await env.DB.prepare('DELETE FROM products WHERE product_key = ?').bind(key).run();
-                await syncSpecialWinnerRecord(env.DB, key, '', '');
+                const existing = idParam
+                    ? await env.DB.prepare('SELECT id, product_key, name FROM products WHERE id = ? LIMIT 1').bind(idParam).first()
+                    : await env.DB.prepare('SELECT id, product_key, name FROM products WHERE product_key = ? LIMIT 1').bind(key).first();
+
+                if (!existing) {
+                    return jsonResponse({ success: false, error: 'Product not found.' }, 404);
+                }
+
+                // Clear product_id reference in historical leads so prize history remains intact with zero orphan FKs
+                await env.DB.prepare('UPDATE leads SET product_id = NULL WHERE product_id = ?').bind(existing.id).run();
+                await syncSpecialWinnerRecord(env.DB, existing.product_key, '', '');
+                await env.DB.prepare('DELETE FROM products WHERE id = ?').bind(existing.id).run();
 
                 return jsonResponse({
                     success: true,
-                    message: 'Product removed from backend configuration.'
+                    removedId: existing.id,
+                    removedKey: existing.product_key,
+                    message: `Product "${existing.name}" removed from inventory and Spin.`
                 });
             }
 
@@ -576,7 +1079,6 @@ export default {
 
             // ----------------------------------------------------------------
             // ADMIN: POST /api/admin/special-winner
-            // Save or update the designated iPhone 16 Pro winner mobile number
             // ----------------------------------------------------------------
             if (path === '/api/admin/special-winner' && request.method === 'POST') {
                 if (!isAuthorizedAdmin(request, env)) {
@@ -594,7 +1096,6 @@ export default {
 
                 await syncSpecialWinnerRecord(env.DB, 'grand_prize', 'iPhone 16 Pro', mobile);
 
-                // Keep grand_prize product assigned_mobile in sync
                 await env.DB.prepare(`
                     UPDATE products
                     SET assigned_mobile = ?, updated_at = datetime('now', '+5 hours', '+30 minutes')
@@ -637,7 +1138,6 @@ export default {
 
             // ----------------------------------------------------------------
             // ADMIN: GET /api/admin/winner-history
-            // Unified Winner History across all products & previous records
             // ----------------------------------------------------------------
             if (path === '/api/admin/winner-history' && request.method === 'GET') {
                 if (!isAuthorizedAdmin(request, env)) {
@@ -650,6 +1150,7 @@ export default {
                            mobile AS winnerMobile,
                            bill_no AS billNo,
                            ticket_id AS ticketId,
+                           product_id AS productId,
                            product_key AS productKey,
                            prize_won AS productWon,
                            prize_tier AS prizeTier,
@@ -699,22 +1200,23 @@ export default {
                 }
 
                 const { results } = await env.DB.prepare(`
-                    SELECT 
-                        id, 
-                        full_name AS fullName, 
-                        mobile, 
+                    SELECT
+                        id,
+                        full_name AS fullName,
+                        mobile,
                         bill_no AS billNo,
-                        ticket_id AS ticketId, 
+                        ticket_id AS ticketId,
+                        product_id AS productId,
                         product_key AS productKey,
-                        prize_won AS prizeWon, 
-                        prize_tier AS prizeTier, 
-                        claim_code AS claimCode, 
+                        prize_won AS prizeWon,
+                        prize_tier AS prizeTier,
+                        claim_code AS claimCode,
                         assigned_mobile AS assignedMobile,
                         winner_status AS winnerStatus,
                         is_special_winner AS isSpecialWinner,
-                        created_at AS createdAt 
-                    FROM leads 
-                    ORDER BY id DESC 
+                        created_at AS createdAt
+                    FROM leads
+                    ORDER BY id DESC
                     LIMIT 1000
                 `).all();
 
@@ -727,14 +1229,16 @@ export default {
 
             // ----------------------------------------------------------------
             // PUBLIC: POST /api/spin
-            // Backend-authoritative prize allocation + product-wise mobile matching
-            // + atomic quantity decrement (prevents negative stock & double claims)
+            // - Uniqueness enforced atomically on Bill Number (same mobile allowed on different bills!)
+            // - Backend-authoritative prize allocation + product-wise mobile matching
+            // - Atomic quantity decrement + clean rollback if DB write fails
             // ----------------------------------------------------------------
             if (path === '/api/spin' && request.method === 'POST') {
                 const body = await request.json();
                 const fullName = String(body.fullName || '').trim();
                 const mobile = normalizeMobile(body.mobile);
-                const billNo = String(body.billNo || '').trim();
+                const billNo = String(body.billNo || '').trim().replace(/\s+/g, ' ');
+                const billNoNormalized = normalizeBillNo(billNo);
                 const ticketId = String(body.ticketId || ('RSM-' + Math.floor(100000 + Math.random() * 900000))).trim();
                 const clientIp = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || '';
 
@@ -744,294 +1248,389 @@ export default {
                 if (!mobile || mobile.length !== 10) {
                     return jsonResponse({ success: false, error: 'Valid 10-digit mobile number is required.' }, 400);
                 }
+                if (!billNo || !billNoNormalized) {
+                    return jsonResponse({ success: false, error: 'Valid Bill Number is required.' }, 400);
+                }
 
-                // 1. Check if mobile has already spun (single entry rule)
-                const existing = await env.DB.prepare(
-                    'SELECT id, ticket_id, product_key, prize_won, prize_tier, claim_code FROM leads WHERE mobile = ? LIMIT 1'
-                ).bind(mobile).first();
+                // 1. Check historical leads table first (in case legacy rows predate used_bill_numbers)
+                const alreadyInLeads = await env.DB.prepare(
+                    'SELECT id FROM leads WHERE bill_no_normalized = ? OR UPPER(TRIM(bill_no)) = ? LIMIT 1'
+                ).bind(billNoNormalized, billNoNormalized).first();
 
-                if (existing) {
-                    const fallbackMatch = DEFAULT_PRODUCTS.find(p => p.name === existing.prize_won);
+                if (alreadyInLeads) {
+                    await env.DB.prepare(`
+                        INSERT OR IGNORE INTO used_bill_numbers (bill_no_normalized, bill_no, lead_id, created_at)
+                        VALUES (?, ?, ?, datetime('now', '+5 hours', '+30 minutes'))
+                    `).bind(billNoNormalized, billNo, alreadyInLeads.id).run();
+
                     return jsonResponse({
-                        success: true,
-                        alreadySpun: true,
-                        leadId: existing.id,
-                        ticketId: existing.ticket_id,
-                        prizeId: existing.product_key || (fallbackMatch ? fallbackMatch.product_key : 'anc_headphones'),
-                        prizeWon: existing.prize_won,
-                        prizeTier: existing.prize_tier,
-                        claimCode: existing.claim_code,
-                        message: 'Participant already has a recorded spin.'
-                    });
+                        success: false,
+                        billAlreadyUsed: true,
+                        error: 'This Bill Number has already been used for the Spin.'
+                    }, 409);
+                }
+
+                // 2. Atomic Bill Number lock claim (prevents simultaneous duplicate spins with same Bill No)
+                const billClaim = await env.DB.prepare(`
+                    INSERT INTO used_bill_numbers (bill_no_normalized, bill_no, created_at)
+                    VALUES (?, ?, datetime('now', '+5 hours', '+30 minutes'))
+                    ON CONFLICT(bill_no_normalized) DO NOTHING
+                `).bind(billNoNormalized, billNo).run();
+
+                if (!billClaim.meta || billClaim.meta.changes !== 1) {
+                    return jsonResponse({
+                        success: false,
+                        billAlreadyUsed: true,
+                        error: 'This Bill Number has already been used for the Spin.'
+                    }, 409);
                 }
 
                 let selectedProduct = null;
                 let assignedMatch = false;
 
-                // 2. Check product-wise assigned mobile number (prioritize grand_prize if matched, else first assigned product in stock)
-                const { results: assignedMatches } = await env.DB.prepare(`
-                    SELECT * FROM products
-                    WHERE is_enabled = 1 AND quantity > 0 AND assigned_mobile = ?
-                    ORDER BY CASE WHEN product_key = 'grand_prize' THEN 0 ELSE 1 END, id ASC
-                `).bind(mobile).all();
+                try {
+                    // 3. Check product-wise assigned mobile number (prioritize grand_prize if matched, else first assigned product in stock)
+                    const { results: assignedMatches } = await env.DB.prepare(`
+                        SELECT * FROM products
+                        WHERE is_enabled = 1 AND quantity > 0 AND assigned_mobile = ?
+                        ORDER BY CASE WHEN product_key = 'grand_prize' THEN 0 ELSE 1 END, id ASC
+                    `).bind(mobile).all();
 
-                if (assignedMatches && assignedMatches.length > 0) {
-                    for (const candidate of assignedMatches) {
-                        const dec = await env.DB.prepare(`
-                            UPDATE products
-                            SET quantity = quantity - 1,
-                                updated_at = datetime('now', '+5 hours', '+30 minutes')
-                            WHERE product_key = ? AND is_enabled = 1 AND quantity > 0
-                        `).bind(candidate.product_key).run();
-
-                        if (dec.meta && dec.meta.changes === 1) {
-                            selectedProduct = candidate;
-                            assignedMatch = true;
-                            break;
-                        }
-                    }
-                }
-
-                // Legacy compatibility check: if special_winner had an active grand_prize row not synced yet
-                if (!selectedProduct) {
-                    const activeSpecial = await env.DB.prepare(`
-                        SELECT id FROM special_winner
-                        WHERE is_active = 1 AND prize_id = 'grand_prize' AND mobile = ? AND status = 'Pending'
-                        ORDER BY id DESC LIMIT 1
-                    `).bind(mobile).first();
-
-                    if (activeSpecial) {
-                        const grandProd = await env.DB.prepare(`
-                            SELECT * FROM products WHERE product_key = 'grand_prize' AND is_enabled = 1 AND quantity > 0 LIMIT 1
-                        `).first();
-                        if (grandProd) {
+                    if (assignedMatches && assignedMatches.length > 0) {
+                        for (const candidate of assignedMatches) {
                             const dec = await env.DB.prepare(`
                                 UPDATE products
                                 SET quantity = quantity - 1,
                                     updated_at = datetime('now', '+5 hours', '+30 minutes')
-                                WHERE product_key = 'grand_prize' AND is_enabled = 1 AND quantity > 0
-                            `).run();
+                                WHERE id = ? AND is_enabled = 1 AND quantity > 0
+                            `).bind(candidate.id).run();
+
                             if (dec.meta && dec.meta.changes === 1) {
-                                selectedProduct = grandProd;
+                                selectedProduct = candidate;
                                 assignedMatch = true;
+                                break;
                             }
                         }
                     }
-                }
 
-                // 3. Default weighted random selection (NEVER awards grand_prize, NEVER awards quantity=0, NEVER awards disabled)
-                if (!selectedProduct) {
-                    const { results: allEnabled } = await env.DB.prepare(`
-                        SELECT * FROM products
-                        WHERE is_enabled = 1 AND quantity > 0 AND product_key != 'grand_prize'
-                    `).all();
+                    // Legacy compatibility check: if special_winner had an active grand_prize row not synced yet
+                    if (!selectedProduct) {
+                        const activeSpecial = await env.DB.prepare(`
+                            SELECT id FROM special_winner
+                            WHERE is_active = 1 AND prize_id = 'grand_prize' AND mobile = ? AND status = 'Pending'
+                            ORDER BY id DESC LIMIT 1
+                        `).bind(mobile).first();
 
-                    // Prefer products with no specific assigned mobile reserved; fallback to any in-stock non-grand if needed
-                    let pool = (allEnabled || []).filter(p => !p.assigned_mobile || String(p.assigned_mobile).trim() === '');
-                    if (pool.length === 0) {
-                        pool = [...(allEnabled || [])];
-                    }
-
-                    while (pool.length > 0 && !selectedProduct) {
-                        const candidate = pickWeightedProduct(pool);
-                        if (!candidate) break;
-
-                        // Atomic conditional decrement ensures concurrent spins cannot claim last unit twice
-                        const dec = await env.DB.prepare(`
-                            UPDATE products
-                            SET quantity = quantity - 1,
-                                updated_at = datetime('now', '+5 hours', '+30 minutes')
-                            WHERE product_key = ? AND is_enabled = 1 AND quantity > 0
-                        `).bind(candidate.product_key).run();
-
-                        if (dec.meta && dec.meta.changes === 1) {
-                            selectedProduct = candidate;
-                            break;
+                        if (activeSpecial) {
+                            const grandProd = await env.DB.prepare(`
+                                SELECT * FROM products WHERE product_key = 'grand_prize' AND is_enabled = 1 AND quantity > 0 LIMIT 1
+                            `).first();
+                            if (grandProd) {
+                                const dec = await env.DB.prepare(`
+                                    UPDATE products
+                                    SET quantity = quantity - 1,
+                                        updated_at = datetime('now', '+5 hours', '+30 minutes')
+                                    WHERE id = ? AND is_enabled = 1 AND quantity > 0
+                                `).bind(grandProd.id).run();
+                                if (dec.meta && dec.meta.changes === 1) {
+                                    selectedProduct = grandProd;
+                                    assignedMatch = true;
+                                }
+                            }
                         }
-                        // Another concurrent spin took the last unit of candidate; remove & retry
-                        pool = pool.filter(p => p.product_key !== candidate.product_key);
                     }
-                }
 
-                if (!selectedProduct) {
+                    // 4. Default weighted random selection (NEVER awards grand_prize, NEVER awards quantity=0, NEVER awards disabled)
+                    if (!selectedProduct) {
+                        const { results: allEnabled } = await env.DB.prepare(`
+                            SELECT * FROM products
+                            WHERE is_enabled = 1 AND quantity > 0 AND product_key != 'grand_prize'
+                        `).all();
+
+                        let pool = (allEnabled || []).filter(p => !p.assigned_mobile || String(p.assigned_mobile).trim() === '');
+                        if (pool.length === 0) {
+                            pool = [...(allEnabled || [])];
+                        }
+
+                        while (pool.length > 0 && !selectedProduct) {
+                            const candidate = pickWeightedProduct(pool);
+                            if (!candidate) break;
+
+                            const dec = await env.DB.prepare(`
+                                UPDATE products
+                                SET quantity = quantity - 1,
+                                    updated_at = datetime('now', '+5 hours', '+30 minutes')
+                                WHERE id = ? AND is_enabled = 1 AND quantity > 0
+                            `).bind(candidate.id).run();
+
+                            if (dec.meta && dec.meta.changes === 1) {
+                                selectedProduct = candidate;
+                                break;
+                            }
+                            pool = pool.filter(p => p.id !== candidate.id);
+                        }
+                    }
+
+                    if (!selectedProduct) {
+                        // Release unclaimed bill lock because no prize could be awarded
+                        await env.DB.prepare(
+                            'DELETE FROM used_bill_numbers WHERE bill_no_normalized = ? AND lead_id IS NULL'
+                        ).bind(billNoNormalized).run();
+
+                        return jsonResponse({
+                            success: false,
+                            outOfStock: true,
+                            error: 'All prizes are currently out of stock. Please contact the RS Mobile Seoni team.'
+                        }, 409);
+                    }
+
+                    const claimCode = generateClaimCode(selectedProduct.tier);
+                    const assignedMobileRecorded = assignedMatch ? mobile : '';
+                    const winnerStatus = assignedMatch ? 'Assigned Winner' : 'Won';
+                    const isSpecialWinner = selectedProduct.product_key === 'grand_prize' ? 1 : (assignedMatch ? 1 : 0);
+
+                    // 5. Record lead in D1
+                    const insertLead = await env.DB.prepare(`
+                        INSERT INTO leads (
+                            full_name, mobile, bill_no, bill_no_normalized, ticket_id, product_id, product_key,
+                            prize_won, prize_tier, claim_code, assigned_mobile, winner_status, ip_address, is_special_winner, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+5 hours', '+30 minutes'))
+                    `).bind(
+                        fullName,
+                        mobile,
+                        billNo,
+                        billNoNormalized,
+                        ticketId,
+                        selectedProduct.id,
+                        selectedProduct.product_key,
+                        selectedProduct.name,
+                        selectedProduct.tier,
+                        claimCode,
+                        assignedMobileRecorded,
+                        winnerStatus,
+                        clientIp,
+                        isSpecialWinner
+                    ).run();
+
+                    const leadId = insertLead.meta?.last_row_id || null;
+
+                    await env.DB.prepare(
+                        'UPDATE used_bill_numbers SET lead_id = ? WHERE bill_no_normalized = ?'
+                    ).bind(leadId, billNoNormalized).run();
+
+                    if (assignedMatch) {
+                        await env.DB.prepare(`
+                            UPDATE special_winner
+                            SET status = 'Won',
+                                won_at = datetime('now', '+5 hours', '+30 minutes'),
+                                winner_name = ?,
+                                ticket_id = ?,
+                                claim_code = ?
+                            WHERE is_active = 1 AND prize_id = ? AND mobile = ? AND status = 'Pending'
+                        `).bind(fullName, ticketId, claimCode, selectedProduct.product_key, mobile).run();
+                    }
+
+                    const fallbackStyle = getStylingForProduct(selectedProduct.tier, selectedProduct.id);
+
                     return jsonResponse({
-                        success: false,
-                        outOfStock: true,
-                        error: 'All prizes are currently out of stock. Please contact the RS Mobile Seoni team.'
-                    }, 409);
+                        success: true,
+                        alreadySpun: false,
+                        leadId,
+                        ticketId,
+                        billNo,
+                        prizeDbId: selectedProduct.id,
+                        prizeId: selectedProduct.product_key,
+                        prizeWon: selectedProduct.name,
+                        prizeShortName: selectedProduct.short_name,
+                        prizeTier: selectedProduct.tier,
+                        prizeBadge: selectedProduct.badge,
+                        prizeDescription: selectedProduct.description,
+                        prizeValue: selectedProduct.value_text,
+                        prizeImage: selectedProduct.image_url || DEFAULT_PLACEHOLDER_IMAGE,
+                        prizeAccentColor: selectedProduct.accent_color || fallbackStyle.accentColor,
+                        prizeGlowColor: selectedProduct.glow_color || fallbackStyle.glowColor,
+                        claimCode
+                    }, 201);
+                } catch (spinErr) {
+                    // Compensating rollback if anything threw after lock/decrement
+                    if (selectedProduct && selectedProduct.id) {
+                        try {
+                            await env.DB.prepare('UPDATE products SET quantity = quantity + 1 WHERE id = ?')
+                                .bind(selectedProduct.id).run();
+                        } catch (e) {}
+                    }
+                    try {
+                        await env.DB.prepare(
+                            'DELETE FROM used_bill_numbers WHERE bill_no_normalized = ? AND lead_id IS NULL'
+                        ).bind(billNoNormalized).run();
+                    } catch (e) {}
+
+                    if (/UNIQUE constraint failed/i.test(spinErr.message || '')) {
+                        return jsonResponse({
+                            success: false,
+                            billAlreadyUsed: true,
+                            error: 'This Bill Number has already been used for the Spin.'
+                        }, 409);
+                    }
+                    throw spinErr;
                 }
-
-                const claimCode = generateClaimCode(selectedProduct.tier);
-                const assignedMobileRecorded = assignedMatch ? mobile : '';
-                const winnerStatus = assignedMatch ? 'Assigned Winner' : 'Won';
-                const isSpecialWinner = selectedProduct.product_key === 'grand_prize' ? 1 : (assignedMatch ? 1 : 0);
-
-                // 4. Record lead in D1
-                const insertLead = await env.DB.prepare(`
-                    INSERT INTO leads (
-                        full_name, mobile, bill_no, ticket_id, product_key, prize_won, prize_tier,
-                        claim_code, assigned_mobile, winner_status, ip_address, is_special_winner, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+5 hours', '+30 minutes'))
-                `).bind(
-                    fullName,
-                    mobile,
-                    billNo,
-                    ticketId,
-                    selectedProduct.product_key,
-                    selectedProduct.name,
-                    selectedProduct.tier,
-                    claimCode,
-                    assignedMobileRecorded,
-                    winnerStatus,
-                    clientIp,
-                    isSpecialWinner
-                ).run();
-
-                // 5. Update special_winner record if this product had an active Pending assignment for this mobile
-                if (assignedMatch) {
-                    await env.DB.prepare(`
-                        UPDATE special_winner
-                        SET status = 'Won',
-                            won_at = datetime('now', '+5 hours', '+30 minutes'),
-                            winner_name = ?,
-                            ticket_id = ?,
-                            claim_code = ?
-                        WHERE is_active = 1 AND prize_id = ? AND mobile = ? AND status = 'Pending'
-                    `).bind(fullName, ticketId, claimCode, selectedProduct.product_key, mobile).run();
-                }
-
-                return jsonResponse({
-                    success: true,
-                    alreadySpun: false,
-                    leadId: insertLead.meta?.last_row_id,
-                    ticketId: ticketId,
-                    prizeId: selectedProduct.product_key,
-                    prizeWon: selectedProduct.name,
-                    prizeShortName: selectedProduct.short_name,
-                    prizeTier: selectedProduct.tier,
-                    prizeBadge: selectedProduct.badge,
-                    prizeDescription: selectedProduct.description,
-                    prizeValue: selectedProduct.value_text,
-                    claimCode: claimCode
-                }, 201);
             }
 
             // ----------------------------------------------------------------
-            // PUBLIC: POST /api/lead - Tamper-proof fallback lead recorder
+            // PUBLIC: POST /api/lead - Tamper-proof fallback lead recorder (Bill No unique)
             // ----------------------------------------------------------------
             if (path === '/api/lead' && request.method === 'POST') {
                 const body = await request.json();
                 const fullName = String(body.fullName || '').trim();
                 const mobile = normalizeMobile(body.mobile);
-                const billNo = String(body.billNo || '').trim();
-                const ticketId = String(body.ticketId || '').trim();
+                const billNo = String(body.billNo || '').trim().replace(/\s+/g, ' ');
+                const billNoNormalized = normalizeBillNo(billNo);
+                const ticketId = String(body.ticketId || ('RSM-' + Math.floor(100000 + Math.random() * 900000))).trim();
                 const clientIp = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || '';
 
                 if (!mobile || mobile.length !== 10) {
                     return jsonResponse({ success: false, error: 'Valid 10-digit mobile number is required.' }, 400);
                 }
-
-                const existing = await env.DB.prepare('SELECT id, prize_won, claim_code FROM leads WHERE mobile = ? LIMIT 1')
-                    .bind(mobile)
-                    .first();
-
-                if (existing) {
-                    return jsonResponse({
-                        success: true,
-                        alreadySpun: true,
-                        leadId: existing.id,
-                        prizeWon: existing.prize_won,
-                        claimCode: existing.claim_code,
-                        message: 'Participant already has a recorded spin.'
-                    });
+                if (!billNo || !billNoNormalized) {
+                    return jsonResponse({ success: false, error: 'Valid Bill Number is required.' }, 400);
                 }
 
-                // Always validate against backend inventory & assignment
+                const existingLead = await env.DB.prepare(
+                    'SELECT id FROM leads WHERE bill_no_normalized = ? OR UPPER(TRIM(bill_no)) = ? LIMIT 1'
+                ).bind(billNoNormalized, billNoNormalized).first();
+
+                if (existingLead) {
+                    return jsonResponse({
+                        success: false,
+                        billAlreadyUsed: true,
+                        error: 'This Bill Number has already been used for the Spin.'
+                    }, 409);
+                }
+
+                const claim = await env.DB.prepare(`
+                    INSERT INTO used_bill_numbers (bill_no_normalized, bill_no, created_at)
+                    VALUES (?, ?, datetime('now', '+5 hours', '+30 minutes'))
+                    ON CONFLICT(bill_no_normalized) DO NOTHING
+                `).bind(billNoNormalized, billNo).run();
+
+                if (!claim.meta || claim.meta.changes !== 1) {
+                    return jsonResponse({
+                        success: false,
+                        billAlreadyUsed: true,
+                        error: 'This Bill Number has already been used for the Spin.'
+                    }, 409);
+                }
+
                 let chosen = null;
                 let assignedMatch = false;
 
-                const assignedProd = await env.DB.prepare(`
-                    SELECT * FROM products
-                    WHERE is_enabled = 1 AND quantity > 0 AND assigned_mobile = ?
-                    ORDER BY CASE WHEN product_key = 'grand_prize' THEN 0 ELSE 1 END, id ASC LIMIT 1
-                `).bind(mobile).first();
-
-                if (assignedProd) {
-                    const dec = await env.DB.prepare(`
-                        UPDATE products SET quantity = quantity - 1, updated_at = datetime('now', '+5 hours', '+30 minutes')
-                        WHERE product_key = ? AND is_enabled = 1 AND quantity > 0
-                    `).bind(assignedProd.product_key).run();
-                    if (dec.meta && dec.meta.changes === 1) {
-                        chosen = assignedProd;
-                        assignedMatch = true;
-                    }
-                }
-
-                if (!chosen) {
-                    const { results: available } = await env.DB.prepare(`
+                try {
+                    const assignedProd = await env.DB.prepare(`
                         SELECT * FROM products
-                        WHERE is_enabled = 1 AND quantity > 0 AND product_key != 'grand_prize'
-                    `).all();
-                    let pool = (available || []).filter(p => !p.assigned_mobile);
-                    if (pool.length === 0) pool = [...(available || [])];
+                        WHERE is_enabled = 1 AND quantity > 0 AND assigned_mobile = ?
+                        ORDER BY CASE WHEN product_key = 'grand_prize' THEN 0 ELSE 1 END, id ASC LIMIT 1
+                    `).bind(mobile).first();
 
-                    while (pool.length > 0 && !chosen) {
-                        const cand = pickWeightedProduct(pool);
-                        if (!cand) break;
+                    if (assignedProd) {
                         const dec = await env.DB.prepare(`
                             UPDATE products SET quantity = quantity - 1, updated_at = datetime('now', '+5 hours', '+30 minutes')
-                            WHERE product_key = ? AND is_enabled = 1 AND quantity > 0
-                        `).bind(cand.product_key).run();
+                            WHERE id = ? AND is_enabled = 1 AND quantity > 0
+                        `).bind(assignedProd.id).run();
                         if (dec.meta && dec.meta.changes === 1) {
-                            chosen = cand;
-                            break;
+                            chosen = assignedProd;
+                            assignedMatch = true;
                         }
-                        pool = pool.filter(p => p.product_key !== cand.product_key);
                     }
+
+                    if (!chosen) {
+                        const { results: available } = await env.DB.prepare(`
+                            SELECT * FROM products
+                            WHERE is_enabled = 1 AND quantity > 0 AND product_key != 'grand_prize'
+                        `).all();
+                        let pool = (available || []).filter(p => !p.assigned_mobile);
+                        if (pool.length === 0) pool = [...(available || [])];
+
+                        while (pool.length > 0 && !chosen) {
+                            const cand = pickWeightedProduct(pool);
+                            if (!cand) break;
+                            const dec = await env.DB.prepare(`
+                                UPDATE products SET quantity = quantity - 1, updated_at = datetime('now', '+5 hours', '+30 minutes')
+                                WHERE id = ? AND is_enabled = 1 AND quantity > 0
+                            `).bind(cand.id).run();
+                            if (dec.meta && dec.meta.changes === 1) {
+                                chosen = cand;
+                                break;
+                            }
+                            pool = pool.filter(p => p.id !== cand.id);
+                        }
+                    }
+
+                    if (!chosen) {
+                        await env.DB.prepare(
+                            'DELETE FROM used_bill_numbers WHERE bill_no_normalized = ? AND lead_id IS NULL'
+                        ).bind(billNoNormalized).run();
+                        return jsonResponse({ success: false, outOfStock: true, error: 'All prizes are out of stock.' }, 409);
+                    }
+
+                    const claimCode = generateClaimCode(chosen.tier);
+                    const result = await env.DB.prepare(`
+                        INSERT INTO leads (
+                            full_name, mobile, bill_no, bill_no_normalized, ticket_id, product_id, product_key,
+                            prize_won, prize_tier, claim_code, assigned_mobile, winner_status, ip_address, is_special_winner, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+5 hours', '+30 minutes'))
+                    `).bind(
+                        fullName || 'Participant',
+                        mobile,
+                        billNo,
+                        billNoNormalized,
+                        ticketId,
+                        chosen.id,
+                        chosen.product_key,
+                        chosen.name,
+                        chosen.tier,
+                        claimCode,
+                        assignedMatch ? mobile : '',
+                        assignedMatch ? 'Assigned Winner' : 'Won',
+                        clientIp,
+                        assignedMatch ? 1 : 0
+                    ).run();
+
+                    const leadId = result.meta?.last_row_id || null;
+                    await env.DB.prepare(
+                        'UPDATE used_bill_numbers SET lead_id = ? WHERE bill_no_normalized = ?'
+                    ).bind(leadId, billNoNormalized).run();
+
+                    if (assignedMatch) {
+                        await env.DB.prepare(`
+                            UPDATE special_winner
+                            SET status = 'Won',
+                                won_at = datetime('now', '+5 hours', '+30 minutes'),
+                                winner_name = ?,
+                                ticket_id = ?,
+                                claim_code = ?
+                            WHERE is_active = 1 AND prize_id = ? AND mobile = ? AND status = 'Pending'
+                        `).bind(fullName, ticketId, claimCode, chosen.product_key, mobile).run();
+                    }
+
+                    return jsonResponse({
+                        success: true,
+                        leadId,
+                        message: 'Spin lead recorded successfully into Cloudflare D1!'
+                    }, 201);
+                } catch (leadErr) {
+                    if (chosen && chosen.id) {
+                        try {
+                            await env.DB.prepare('UPDATE products SET quantity = quantity + 1 WHERE id = ?')
+                                .bind(chosen.id).run();
+                        } catch (e) {}
+                    }
+                    try {
+                        await env.DB.prepare(
+                            'DELETE FROM used_bill_numbers WHERE bill_no_normalized = ? AND lead_id IS NULL'
+                        ).bind(billNoNormalized).run();
+                    } catch (e) {}
+                    throw leadErr;
                 }
-
-                if (!chosen) {
-                    return jsonResponse({ success: false, outOfStock: true, error: 'All prizes are out of stock.' }, 409);
-                }
-
-                const claimCode = generateClaimCode(chosen.tier);
-                const result = await env.DB.prepare(`
-                    INSERT INTO leads (
-                        full_name, mobile, bill_no, ticket_id, product_key, prize_won, prize_tier,
-                        claim_code, assigned_mobile, winner_status, ip_address, is_special_winner, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+5 hours', '+30 minutes'))
-                `).bind(
-                    fullName,
-                    mobile,
-                    billNo,
-                    ticketId,
-                    chosen.product_key,
-                    chosen.name,
-                    chosen.tier,
-                    claimCode,
-                    assignedMatch ? mobile : '',
-                    assignedMatch ? 'Assigned Winner' : 'Won',
-                    clientIp,
-                    assignedMatch ? 1 : 0
-                ).run();
-
-                if (assignedMatch) {
-                    await env.DB.prepare(`
-                        UPDATE special_winner
-                        SET status = 'Won',
-                            won_at = datetime('now', '+5 hours', '+30 minutes'),
-                            winner_name = ?,
-                            ticket_id = ?,
-                            claim_code = ?
-                        WHERE is_active = 1 AND prize_id = ? AND mobile = ? AND status = 'Pending'
-                    `).bind(fullName, ticketId, claimCode, chosen.product_key, mobile).run();
-                }
-
-                return jsonResponse({
-                    success: true,
-                    leadId: result.meta?.last_row_id,
-                    message: 'Spin lead recorded successfully into Cloudflare D1!'
-                }, 201);
             }
 
             // ----------------------------------------------------------------
@@ -1039,22 +1638,23 @@ export default {
             // ----------------------------------------------------------------
             if (path === '/api/leads' && request.method === 'GET') {
                 const { results } = await env.DB.prepare(`
-                    SELECT 
-                        id, 
-                        full_name AS fullName, 
-                        mobile, 
+                    SELECT
+                        id,
+                        full_name AS fullName,
+                        mobile,
                         bill_no AS billNo,
-                        ticket_id AS ticketId, 
+                        ticket_id AS ticketId,
+                        product_id AS productId,
                         product_key AS productKey,
-                        prize_won AS prizeWon, 
-                        prize_tier AS prizeTier, 
-                        claim_code AS claimCode, 
+                        prize_won AS prizeWon,
+                        prize_tier AS prizeTier,
+                        claim_code AS claimCode,
                         assigned_mobile AS assignedMobile,
                         winner_status AS winnerStatus,
                         is_special_winner AS isSpecialWinner,
-                        created_at AS createdAt 
-                    FROM leads 
-                    ORDER BY id DESC 
+                        created_at AS createdAt
+                    FROM leads
+                    ORDER BY id DESC
                     LIMIT 1000
                 `).all();
 
@@ -1076,9 +1676,9 @@ export default {
                 const totalStock = stockRow ? stockRow.totalStock : 0;
 
                 const breakdown = await env.DB.prepare(`
-                    SELECT prize_won AS prize, COUNT(*) as count 
-                    FROM leads 
-                    GROUP BY prize_won 
+                    SELECT prize_won AS prize, COUNT(*) as count
+                    FROM leads
+                    GROUP BY prize_won
                     ORDER BY count DESC
                 `).all();
 

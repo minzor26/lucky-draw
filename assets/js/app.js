@@ -13,6 +13,9 @@ document.addEventListener('DOMContentLoaded', () => {
         window.I18N.init();
     }
 
+    const DEFAULT_PLACEHOLDER_IMAGE = (typeof CAMPAIGN_CONFIG !== 'undefined' && CAMPAIGN_CONFIG.defaultPlaceholderImage)
+        || 'assets/images/prizes/prize_placeholder.svg';
+
     function normalizeMobile(raw) {
         let digits = String(raw || '').replace(/[^0-9]/g, '');
         if (digits.length === 12 && digits.startsWith('91')) {
@@ -25,51 +28,77 @@ document.addEventListener('DOMContentLoaded', () => {
         return digits;
     }
 
-    // Helper to track spins per mobile number
-    function getSpunMobiles() {
+    function normalizeBillNo(raw) {
+        return String(raw || '').trim().replace(/\s+/g, ' ').toUpperCase();
+    }
+
+    // Track spins by unique Bill Number (same mobile number can participate with different Bill Numbers)
+    function getSpunBills() {
         try {
-            return JSON.parse(localStorage.getItem('aura_spun_mobiles') || '{}');
+            return JSON.parse(localStorage.getItem('rsm_spun_bills') || '{}');
         } catch (e) {
             return {};
         }
     }
-    function markMobileSpun(mobile, prize, ticketId, fullName, claimCode, billNo) {
-        if (!mobile) return;
-        const map = getSpunMobiles();
-        map[mobile] = {
+    function markBillSpun(billNo, prize, ticketId, fullName, mobile, claimCode) {
+        const key = normalizeBillNo(billNo);
+        if (!key) return;
+        const map = getSpunBills();
+        map[key] = {
             fullName: fullName || 'Verified Participant',
-            billNo: billNo || '',
+            mobile: mobile || '',
+            billNo: String(billNo || '').trim(),
             prize: prize,
             ticketId: ticketId,
             claimCode: claimCode || 'WIN-RSM-SEONI',
             spunAt: new Date().toISOString()
         };
-        localStorage.setItem('aura_spun_mobiles', JSON.stringify(map));
+        localStorage.setItem('rsm_spun_bills', JSON.stringify(map));
     }
-    function hasMobileSpun(mobile) {
-        if (!mobile) return false;
-        const map = getSpunMobiles();
-        return !!map[mobile];
+    function hasBillSpun(billNo) {
+        const key = normalizeBillNo(billNo);
+        if (!key) return false;
+        const map = getSpunBills();
+        return !!map[key];
     }
-    function getSpunData(mobile) {
-        if (!mobile) return null;
-        const map = getSpunMobiles();
-        return map[mobile] || null;
+    function getSpunBillData(billNo) {
+        const key = normalizeBillNo(billNo);
+        if (!key) return null;
+        const map = getSpunBills();
+        return map[key] || null;
     }
+
+    // Clean up legacy mobile-lock cache so previously spun mobiles can play again with a new Bill Number
+    localStorage.removeItem('aura_spun_mobiles');
+    localStorage.removeItem('aura_has_spun');
 
     // 1. Initialize State
     const savedParticipant = JSON.parse(localStorage.getItem('aura_participant') || 'null');
-    const participantSpunData = savedParticipant ? getSpunData(savedParticipant.mobile) : null;
+    const participantSpunData = savedParticipant && savedParticipant.billNo ? getSpunBillData(savedParticipant.billNo) : null;
     const state = {
         participant: savedParticipant,
         hasSpun: !!participantSpunData,
         lastPrizeWon: participantSpunData ? participantSpunData.prize : JSON.parse(localStorage.getItem('aura_last_prize') || 'null'),
+        prizes: Array.isArray(PRIZE_CONFIG) ? [...PRIZE_CONFIG] : [],
         isCampaignClosed: false,
         forcedPrizeId: null,
         serverClaimCode: null,
         alreadySavedOnServer: false,
-        isRequestingSpin: false
+        isRequestingSpin: false,
+        lastSyncAt: 0
     };
+
+    let resolvedApiBase = null;
+    async function getApiBase() {
+        if (resolvedApiBase !== null) return resolvedApiBase;
+        if (typeof window.resolveLuckyDrawApiBase === 'function') {
+            resolvedApiBase = await window.resolveLuckyDrawApiBase();
+        } else {
+            const cfg = typeof CAMPAIGN_CONFIG !== 'undefined' ? CAMPAIGN_CONFIG.apiEndpoint : '';
+            resolvedApiBase = (localStorage.getItem('rsm_worker_url') || cfg || '').replace(/\/+$/, '');
+        }
+        return resolvedApiBase;
+    }
 
     // 2. DOM Elements
     const elements = {
@@ -255,7 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const canvasElement = document.getElementById('luckyWheelCanvas');
     if (canvasElement) {
         luckyWheel = new LuckyWheel('luckyWheelCanvas', {
-            prizes: PRIZE_CONFIG,
+            prizes: state.prizes,
             onSpinStart: (prize) => {
                 if (elements.drawNowBtn) {
                     elements.drawNowBtn.disabled = true;
@@ -273,14 +302,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 state.lastPrizeWon = prize;
                 const claimCode = state.serverClaimCode || ('WIN-' + Math.floor(1000 + Math.random() * 9000) + '-' + (prize.tier || 'SEONI').toUpperCase());
 
-                if (state.participant && state.participant.mobile) {
-                    markMobileSpun(
-                        state.participant.mobile,
+                if (state.participant && state.participant.billNo) {
+                    markBillSpun(
+                        state.participant.billNo,
                         prize,
                         state.participant.ticketId,
                         state.participant.fullName,
-                        claimCode,
-                        state.participant.billNo
+                        state.participant.mobile,
+                        claimCode
                     );
                     if (!state.alreadySavedOnServer) {
                         saveLeadToDatabase(state.participant, prize, claimCode);
@@ -288,7 +317,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 state.serverClaimCode = null;
                 state.alreadySavedOnServer = false;
-                localStorage.setItem('aura_has_spun', 'true');
                 localStorage.setItem('aura_last_prize', JSON.stringify(prize));
 
                 if (elements.drawNowBtn) {
@@ -310,12 +338,51 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    /**
+     * Synchronize the Spin wheel & Prize catalog directly from backend D1 `/api/products`.
+     * Added/edited/deleted/disabled products reflect automatically without manual intervention.
+     */
+    async function syncProductsFromBackend(force = false) {
+        const now = Date.now();
+        if (!force && now - state.lastSyncAt < 3000) {
+            return state.prizes;
+        }
+        try {
+            const apiBase = await getApiBase();
+            const res = await fetch(`${apiBase}/api/products?_t=${now}`, { cache: 'no-store' });
+            if (!res.ok) return state.prizes;
+            const data = await res.json();
+            if (data && data.success && Array.isArray(data.products) && data.products.length > 0) {
+                state.lastSyncAt = now;
+                state.prizes = data.products;
+                if (Array.isArray(window.PRIZE_CONFIG)) {
+                    window.PRIZE_CONFIG.splice(0, window.PRIZE_CONFIG.length, ...data.products);
+                }
+                if (luckyWheel) {
+                    luckyWheel.setPrizes(state.prizes);
+                }
+                renderPrizesShowcase();
+            }
+        } catch (err) {
+            console.warn('Spin product sync notice:', err);
+        }
+        return state.prizes;
+    }
+
+    // Initial sync on page load + live focus sync
+    syncProductsFromBackend(true);
+    window.addEventListener('focus', () => syncProductsFromBackend(false));
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+            syncProductsFromBackend(false);
+        }
+    });
+
     // Helper to send lead to Cloudflare D1
-    function saveLeadToDatabase(participant, prize, claimCode) {
+    async function saveLeadToDatabase(participant, prize, claimCode) {
         if (!participant || !prize) return;
 
-        const configEndpoint = typeof CAMPAIGN_CONFIG !== 'undefined' ? CAMPAIGN_CONFIG.apiEndpoint : '';
-        const workerUrl = configEndpoint || localStorage.getItem('rsm_worker_url') || '';
+        const apiBase = await getApiBase();
         const payload = {
             fullName: participant.fullName,
             mobile: participant.mobile,
@@ -326,20 +393,16 @@ document.addEventListener('DOMContentLoaded', () => {
             claimCode: claimCode || 'WIN-RSM-SEONI'
         };
 
-        if (workerUrl) {
-            try {
-                const endpoint = workerUrl.replace(/\/+$/, '') + '/api/lead';
-                fetch(endpoint, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    keepalive: true,
-                    body: JSON.stringify(payload)
-                }).catch(err => {
-                    console.warn('Cloudflare D1 sync notice:', err);
-                });
-            } catch (e) {
-                console.warn('Network sync skipped:', e);
-            }
+        try {
+            const endpoint = `${apiBase}/api/lead`;
+            await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                keepalive: true,
+                body: JSON.stringify(payload)
+            });
+        } catch (err) {
+            console.warn('Cloudflare D1 sync notice:', err);
         }
     }
 
@@ -358,12 +421,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 elements.ticketNumberDisplay.textContent = '#' + state.participant.ticketId;
             }
 
-            const mobileSpun = hasMobileSpun(state.participant.mobile);
-            state.hasSpun = mobileSpun;
+            const billSpun = state.hasSpun || hasBillSpun(state.participant.billNo);
+            state.hasSpun = billSpun;
 
-            if (mobileSpun) {
+            if (billSpun) {
                 if (elements.gameNotice) {
-                    elements.gameNotice.textContent = tr('game.noticeAlreadySpun', { mobile: state.participant.mobile });
+                    elements.gameNotice.textContent = tr('game.noticeAlreadySpun', { billNo: state.participant.billNo || '-' });
                 }
                 if (elements.drawHubStatus) {
                     elements.drawHubStatus.textContent = tr('game.statusCompleted');
@@ -406,7 +469,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 9. Participation Form Validation & Submission
     if (elements.participationForm) {
-        elements.participationForm.addEventListener('submit', (e) => {
+        elements.participationForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             if (window.soundEngine) window.soundEngine.playClick();
 
@@ -418,7 +481,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Read Inputs
             const name = elements.fullNameInput.value.trim();
             const mobile = elements.mobileInput.value.trim();
-            const billNo = elements.billNoInput ? elements.billNoInput.value.trim() : '';
+            const billNo = elements.billNoInput ? elements.billNoInput.value.trim().replace(/\s+/g, ' ') : '';
 
             // Reset field error styles
             clearInputErrors();
@@ -439,7 +502,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 hasError = true;
             }
 
-            // Bill No Validation
+            // Bill No Validation (Required)
             if (elements.billNoInput && !billNo) {
                 setInputError(elements.billNoInput, tr('alert.billError'));
                 hasError = true;
@@ -449,58 +512,74 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // Check if this mobile has already spun
-            const alreadySpun = hasMobileSpun(cleanMobile);
-            const spunData = alreadySpun ? getSpunData(cleanMobile) : null;
+            // Visual feedback on submit button while verifying Bill Number uniqueness & syncing products
+            elements.submitBtn.disabled = true;
+            elements.submitBtn.innerHTML = `<span class="spinner-inline"></span> ${tr('form.verifyingPass')}`;
 
-            // Generate Unique Participant Ticket ID
-            const ticketId = (spunData && spunData.ticketId) || ('RSM-' + Math.floor(100000 + Math.random() * 900000));
+            let billAlreadyUsed = hasBillSpun(billNo);
+            let spunData = billAlreadyUsed ? getSpunBillData(billNo) : null;
+
+            const apiBase = await getApiBase();
+            // Refresh latest active products in background alongside Bill No check
+            syncProductsFromBackend(true);
+
+            if (!billAlreadyUsed) {
+                try {
+                    const checkRes = await fetch(`${apiBase}/api/check-bill?billNo=${encodeURIComponent(billNo)}`, {
+                        cache: 'no-store'
+                    });
+                    if (checkRes.ok) {
+                        const checkData = await checkRes.json();
+                        if (checkData && checkData.billAlreadyUsed) {
+                            billAlreadyUsed = true;
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Bill check fallback notice:', err);
+                }
+            }
+
+            elements.submitBtn.disabled = false;
+            elements.submitBtn.textContent = tr('form.submitBtn');
+
+            if (billAlreadyUsed) {
+                setInputError(elements.billNoInput, tr('alert.billAlreadyUsed'));
+                showFormAlert(tr('alert.billAlreadyUsed'), 'error');
+                state.hasSpun = true;
+                if (spunData && spunData.prize) {
+                    state.lastPrizeWon = spunData.prize;
+                }
+                updateParticipantStatusUI();
+                return;
+            }
+
+            // Generate Unique Participant Ticket ID for this Bill Number
+            const ticketId = 'RSM-' + Math.floor(100000 + Math.random() * 900000);
             const participantData = {
                 fullName: name,
                 mobile: cleanMobile,
                 billNo: billNo,
                 ticketId: ticketId,
-                registeredAt: (spunData && spunData.spunAt) || new Date().toISOString()
+                registeredAt: new Date().toISOString()
             };
 
             // Save to State & LocalStorage
             state.participant = participantData;
-            state.hasSpun = alreadySpun;
-            if (spunData && spunData.prize) {
-                state.lastPrizeWon = spunData.prize;
-            } else if (!alreadySpun) {
-                state.lastPrizeWon = null;
-            }
+            state.hasSpun = false;
+            state.lastPrizeWon = null;
             localStorage.setItem('aura_participant', JSON.stringify(participantData));
 
-            // Visual feedback on submit button
-            elements.submitBtn.disabled = true;
-            elements.submitBtn.innerHTML = `<span class="spinner-inline"></span> ${tr('form.verifyingPass')}`;
+            showFormAlert(tr('alert.regSuccess', { name, ticket: ticketId }), 'success');
+            updateParticipantStatusUI();
 
-            setTimeout(() => {
-                elements.submitBtn.disabled = false;
-                elements.submitBtn.textContent = tr('form.submitBtn');
+            const gameSection = document.getElementById('drawGame');
+            if (gameSection) {
+                gameSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
 
-                if (alreadySpun) {
-                    showFormAlert(tr('alert.welcomeBack', { name, mobile: cleanMobile }), 'error');
-                } else {
-                    showFormAlert(tr('alert.regSuccess', { name, ticket: ticketId }), 'success');
-                }
-
-                // Update UI badge
-                updateParticipantStatusUI();
-
-                // Smooth scroll down to the Lucky Draw Game
-                const gameSection = document.getElementById('drawGame');
-                if (gameSection) {
-                    gameSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-
-                // Celebrate ticket unlock with micro sound if new
-                if (!alreadySpun && window.soundEngine) {
-                    window.soundEngine.playWinFanfare();
-                }
-            }, 700);
+            if (window.soundEngine) {
+                window.soundEngine.playWinFanfare();
+            }
         });
     }
 
@@ -563,104 +642,122 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // Ensure user hasn't already spun (single entry rule)
-            if (state.hasSpun && CAMPAIGN_CONFIG.singleEntryPerUser) {
-                if (state.lastPrizeWon) {
-                    showResultModal(state.lastPrizeWon);
-                } else {
-                    alert(tr('alert.alreadyUsed'));
-                }
+            // Ensure user hasn't already spun for this Bill Number (single entry per Bill No)
+            if ((state.hasSpun || hasBillSpun(state.participant.billNo)) && CAMPAIGN_CONFIG.singleEntryPerBill) {
+                showFormAlert(tr('alert.billAlreadyUsed'), 'error');
+                alert(tr('alert.billAlreadyUsed'));
                 return;
             }
 
             // Resolve authoritative spin outcome from backend Cloudflare Worker
-            const configEndpoint = typeof CAMPAIGN_CONFIG !== 'undefined' ? CAMPAIGN_CONFIG.apiEndpoint : '';
-            const workerUrl = configEndpoint || localStorage.getItem('rsm_worker_url') || '';
+            const apiBase = await getApiBase();
             let targetPrizeId = state.forcedPrizeId || null;
             let customPrizeOverride = null;
             state.forcedPrizeId = null;
             state.serverClaimCode = null;
             state.alreadySavedOnServer = false;
 
-            if (workerUrl) {
-                state.isRequestingSpin = true;
-                elements.drawNowBtn.disabled = true;
-                if (elements.drawHubStatus) {
-                    elements.drawHubStatus.textContent = tr('game.statusVerifying');
-                }
+            state.isRequestingSpin = true;
+            elements.drawNowBtn.disabled = true;
+            if (elements.drawHubStatus) {
+                elements.drawHubStatus.textContent = tr('game.statusVerifying');
+            }
 
-                try {
-                    const endpoint = workerUrl.replace(/\/+$/, '') + '/api/spin';
-                    const res = await fetch(endpoint, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            fullName: state.participant.fullName,
-                            mobile: state.participant.mobile,
-                            billNo: state.participant.billNo || '',
-                            ticketId: state.participant.ticketId
-                        })
-                    });
-                    const data = await res.json();
+            try {
+                // Keep wheel products up-to-date right before spinning
+                await syncProductsFromBackend(true);
 
-                    if (res.status === 409 || (data && data.outOfStock)) {
-                        elements.drawNowBtn.disabled = false;
-                        if (elements.drawHubStatus) {
-                            elements.drawHubStatus.textContent = tr('game.statusReady');
-                        }
-                        if (elements.gameNotice) {
-                            elements.gameNotice.textContent = tr('alert.outOfStock');
-                        }
-                        alert(tr('alert.outOfStock'));
-                        state.isRequestingSpin = false;
-                        return;
-                    }
+                const res = await fetch(`${apiBase}/api/spin`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        fullName: state.participant.fullName,
+                        mobile: state.participant.mobile,
+                        billNo: state.participant.billNo || '',
+                        ticketId: state.participant.ticketId
+                    })
+                });
+                const data = await res.json();
 
-                    if (data && data.success) {
-                        const matchedConfigPrize = PRIZE_CONFIG.find(p => p.id === data.prizeId) || PRIZE_CONFIG.find(p => p.name === data.prizeWon);
-                        const customPrize = matchedConfigPrize || {
-                            id: data.prizeId || 'custom_prize',
-                            name: data.prizeWon || 'Special Reward',
-                            shortName: data.prizeShortName || data.prizeWon || 'Reward',
-                            tier: data.prizeTier || 'reward',
-                            badge: data.prizeBadge || 'Official Gift',
-                            description: data.prizeDescription || `Congratulations! You have won ${data.prizeWon}!`,
-                            accentColor: '#00F2FE',
-                            glowColor: 'rgba(0, 242, 254, 0.45)',
-                            icon: 'gift',
-                            isWinner: true,
-                            congratulationText: `Congratulations! You have won ${data.prizeWon}!`
-                        };
-
-                        if (data.alreadySpun) {
-                            state.hasSpun = true;
-                            state.lastPrizeWon = customPrize;
-                            markMobileSpun(
-                                state.participant.mobile,
-                                customPrize,
-                                data.ticketId || state.participant.ticketId,
-                                state.participant.fullName,
-                                data.claimCode,
-                                state.participant.billNo
-                            );
-                            updateParticipantStatusUI();
-                            showResultModal(customPrize, data.claimCode);
-                            state.isRequestingSpin = false;
-                            return;
-                        }
-
-                        targetPrizeId = data.prizeId;
-                        if (!matchedConfigPrize) {
-                            customPrizeOverride = customPrize;
-                        }
-                        state.serverClaimCode = data.claimCode || null;
-                        state.alreadySavedOnServer = true;
-                    }
-                } catch (err) {
-                    console.warn('Backend spin resolution fallback to non-grand local draw:', err);
-                } finally {
+                if (res.status === 409 && data && data.billAlreadyUsed) {
+                    state.hasSpun = true;
+                    markBillSpun(
+                        state.participant.billNo,
+                        state.lastPrizeWon,
+                        state.participant.ticketId,
+                        state.participant.fullName,
+                        state.participant.mobile,
+                        null
+                    );
+                    updateParticipantStatusUI();
+                    setInputError(elements.billNoInput, tr('alert.billAlreadyUsed'));
+                    showFormAlert(tr('alert.billAlreadyUsed'), 'error');
+                    alert(tr('alert.billAlreadyUsed'));
                     state.isRequestingSpin = false;
+                    return;
                 }
+
+                if (res.status === 409 && data && data.outOfStock) {
+                    elements.drawNowBtn.disabled = false;
+                    if (elements.drawHubStatus) {
+                        elements.drawHubStatus.textContent = tr('game.statusReady');
+                    }
+                    if (elements.gameNotice) {
+                        elements.gameNotice.textContent = tr('alert.outOfStock');
+                    }
+                    alert(tr('alert.outOfStock'));
+                    state.isRequestingSpin = false;
+                    return;
+                }
+
+                if (!res.ok || !data || !data.success) {
+                    elements.drawNowBtn.disabled = false;
+                    if (elements.drawHubStatus) {
+                        elements.drawHubStatus.textContent = tr('game.statusReady');
+                    }
+                    const errMsg = (data && data.error) || tr('alert.billAlreadyUsed');
+                    alert(errMsg);
+                    state.isRequestingSpin = false;
+                    return;
+                }
+
+                const matchedConfigPrize =
+                    state.prizes.find(p => p.id === data.prizeId || (p.dbId !== undefined && p.dbId === data.prizeDbId)) ||
+                    state.prizes.find(p => p.name === data.prizeWon);
+
+                const customPrize = matchedConfigPrize || {
+                    id: data.prizeId || 'custom_prize',
+                    dbId: data.prizeDbId || null,
+                    name: data.prizeWon || 'Special Reward',
+                    shortName: data.prizeShortName || data.prizeWon || 'Reward',
+                    tier: data.prizeTier || 'reward',
+                    badge: data.prizeBadge || 'Official Gift',
+                    description: data.prizeDescription || `Congratulations! You have won ${data.prizeWon}!`,
+                    image: data.prizeImage || DEFAULT_PLACEHOLDER_IMAGE,
+                    accentColor: data.prizeAccentColor || '#00F2FE',
+                    glowColor: data.prizeGlowColor || 'rgba(0, 242, 254, 0.45)',
+                    icon: 'gift',
+                    isWinner: true,
+                    congratulationText: `Congratulations! You have won ${data.prizeWon}!`
+                };
+
+                targetPrizeId = matchedConfigPrize ? matchedConfigPrize.id : (data.prizeId || null);
+                if (!matchedConfigPrize) {
+                    customPrizeOverride = customPrize;
+                }
+                state.serverClaimCode = data.claimCode || null;
+                state.alreadySavedOnServer = true;
+            } catch (err) {
+                console.error('Spin backend verification error:', err);
+                elements.drawNowBtn.disabled = false;
+                if (elements.drawHubStatus) {
+                    elements.drawHubStatus.textContent = tr('game.statusReady');
+                }
+                alert('Unable to reach the Lucky Draw server. Please check your connection and try again.');
+                state.isRequestingSpin = false;
+                return;
+            } finally {
+                state.isRequestingSpin = false;
             }
 
             // Start Wheel Spin
@@ -691,11 +788,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 elements.modalPrizeDesc.textContent = prize.congratulationText || prize.description;
             }
             if (elements.modalPrizeIcon) {
-                if (prize.image) {
-                    elements.modalPrizeIcon.innerHTML = `<img src="${prize.image}" alt="${prize.name}" style="width: 94px; height: 94px; object-fit: contain; padding: 8px; border-radius: 50%; background: radial-gradient(circle, #ffffff 0%, #e2e8f0 85%); filter: drop-shadow(0 8px 20px rgba(0,0,0,0.45));">`;
-                } else {
-                    elements.modalPrizeIcon.textContent = luckyWheel ? luckyWheel.getGlyphForIcon(prize.icon) : '🎁';
-                }
+                const prizeImgSrc = prize.image || DEFAULT_PLACEHOLDER_IMAGE;
+                elements.modalPrizeIcon.innerHTML = `<img src="${prizeImgSrc}" alt="${prize.name}" onerror="this.onerror=null;this.src='${DEFAULT_PLACEHOLDER_IMAGE}';" style="width: 94px; height: 94px; object-fit: contain; padding: 8px; border-radius: 50%; background: radial-gradient(circle, #ffffff 0%, #e2e8f0 85%); filter: drop-shadow(0 8px 20px rgba(0,0,0,0.45));">`;
             }
             const claimCode = customClaimCode || ('WIN-' + Math.floor(1000 + Math.random() * 9000) + '-' + prize.tier.toUpperCase());
             if (elements.modalClaimCode) {
@@ -841,31 +935,30 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!container) return;
 
         container.innerHTML = '';
-        PRIZE_CONFIG.forEach(prize => {
+        const activePrizes = state.prizes && state.prizes.length > 0 ? state.prizes : PRIZE_CONFIG;
+        activePrizes.forEach(prize => {
             const card = document.createElement('div');
-            card.className = `prize-card tier-${prize.tier}`;
-            
-            const glyph = luckyWheel ? luckyWheel.getGlyphForIcon(prize.icon) : '💎';
-            const visualContent = prize.image 
-                ? `<div class="prize-product-disc" style="width: 118px; height: 118px; border-radius: 50%; background: radial-gradient(circle, #ffffff 0%, #f1f5f9 75%, #cbd5e1 100%); border: 2px solid ${prize.accentColor}; box-shadow: 0 0 24px ${prize.glowColor}; display: flex; align-items: center; justify-content: center; padding: 12px;"><img src="${prize.image}" alt="${prize.name}" class="prize-card-product-img" style="width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.3)); transition: transform 0.3s ease;"></div>`
-                : `<div class="prize-glyph-icon">${glyph}</div>`;
+            card.className = `prize-card tier-${prize.tier || 'reward'}`;
+
+            const imgSrc = prize.image || DEFAULT_PLACEHOLDER_IMAGE;
+            const visualContent = `<div class="prize-product-disc" style="width: 118px; height: 118px; border-radius: 50%; background: radial-gradient(circle, #ffffff 0%, #f1f5f9 75%, #cbd5e1 100%); border: 2px solid ${prize.accentColor || '#00F2FE'}; box-shadow: 0 0 24px ${prize.glowColor || 'rgba(0,242,254,0.45)'}; display: flex; align-items: center; justify-content: center; padding: 12px;"><img src="${imgSrc}" alt="${prize.name}" onerror="this.onerror=null;this.src='${DEFAULT_PLACEHOLDER_IMAGE}';" class="prize-card-product-img" style="width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.3)); transition: transform 0.3s ease;"></div>`;
 
             card.innerHTML = `
-                <div class="prize-card-badge" style="border-color:${prize.accentColor}; color:${prize.accentColor};">
-                    ${prize.badge || prize.category}
+                <div class="prize-card-badge" style="border-color:${prize.accentColor || '#00F2FE'}; color:${prize.accentColor || '#00F2FE'};">
+                    ${prize.badge || prize.category || 'Official Prize'}
                 </div>
-                <div class="prize-visual-box" style="background: radial-gradient(circle, ${prize.glowColor} 0%, transparent 70%);">
+                <div class="prize-visual-box" style="background: radial-gradient(circle, ${prize.glowColor || 'rgba(0,242,254,0.45)'} 0%, transparent 70%);">
                     ${visualContent}
                 </div>
                 <div class="prize-card-content">
-                    <div class="prize-value-tag">${prize.value} ${tr('prizes.valueSuffix')}</div>
+                    <div class="prize-value-tag">${prize.value ? `${prize.value} ${tr('prizes.valueSuffix')}` : tr('prizes.verified')}</div>
                     <h3 class="prize-card-title">${prize.name}</h3>
-                    <p class="prize-card-desc">${prize.description}</p>
+                    <p class="prize-card-desc">${prize.description || ''}</p>
                 </div>
                 <div class="prize-card-footer">
-                    <span class="prize-category-tag">${prize.category}</span>
+                    <span class="prize-category-tag">${prize.category || 'Gift'}</span>
                     <span class="prize-status-indicator">
-                        <span class="dot-pulse" style="background:${prize.accentColor};"></span> ${tr('prizes.verified')}
+                        <span class="dot-pulse" style="background:${prize.accentColor || '#00F2FE'};"></span> ${tr('prizes.verified')}
                     </span>
                 </div>
             `;
@@ -985,10 +1078,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 state.forcedPrizeId = prizeId;
                 state.hasSpun = false; // Allow spin
                 localStorage.removeItem('aura_has_spun');
-                if (state.participant && state.participant.mobile) {
-                    const map = getSpunMobiles();
-                    delete map[state.participant.mobile];
-                    localStorage.setItem('aura_spun_mobiles', JSON.stringify(map));
+                if (state.participant && state.participant.billNo) {
+                    const map = getSpunBills();
+                    delete map[normalizeBillNo(state.participant.billNo)];
+                    localStorage.setItem('rsm_spun_bills', JSON.stringify(map));
                 }
                 updateParticipantStatusUI();
 
@@ -1032,6 +1125,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 localStorage.removeItem('aura_has_spun');
                 localStorage.removeItem('aura_last_prize');
                 localStorage.removeItem('aura_spun_mobiles');
+                localStorage.removeItem('rsm_spun_bills');
                 state.participant = null;
                 state.hasSpun = false;
                 state.lastPrizeWon = null;
