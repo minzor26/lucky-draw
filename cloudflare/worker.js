@@ -164,7 +164,27 @@ const DEFAULT_PRODUCTS = [
     }
 ];
 
-const IRRELEVANT_IMAGE_PATTERN = /\b(ship|sailboat|yacht|vessel|harbor|fruit|tree|flower|map_of|flag_of|coat_of_arms|signature|diagram|chart|screenshot|portrait|statue)\b/i;
+const EQUIPMENT_IMAGE_CATALOG = [
+    { pattern: /\b(charger|adaptor|adapter|brick|vooc|warp|dash|supervooc|gan)\b/i, image: 'assets/images/prizes/equip_charger.jpg' },
+    { pattern: /\b(neckband|collar)\b/i, image: 'assets/images/prizes/equip_neckband.jpg' },
+    { pattern: /\b(earbud|earbuds|tws|airpod|airpods|airdopes|buds)\b/i, image: 'assets/images/prizes/equip_earbuds.jpg' },
+    { pattern: /\b(stand|holder|mount|cradle|tripod)\b/i, image: 'assets/images/prizes/equip_stand.jpg' },
+    { pattern: /\b(pendrive|pen drive|flash drive|thumb drive|otg)\b/i, image: 'assets/images/prizes/equip_pendrive.jpg' },
+    { pattern: /\b(tempered|screen guard|protector|9h)\b/i, image: 'assets/images/prizes/equip_tempered_glass.jpg' },
+    { pattern: /\b(iphone|smartphone|mobile phone)\b/i, image: 'assets/images/prizes/prize_iphone_16.png' },
+    { pattern: /\b(headphone|headphones|headset|anc)\b/i, image: 'assets/images/prizes/prize_anc_headphones.png' },
+    { pattern: /\b(smartwatch|smart watch|watch|fitness band)\b/i, image: 'assets/images/prizes/prize_smart_watch.png' },
+    { pattern: /\b(speaker|soundbar|boombox|woofer)\b/i, image: 'assets/images/prizes/prize_bt_speaker.png' },
+    { pattern: /\b(power bank|powerbank|battery pack)\b/i, image: 'assets/images/prizes/prize_power_bank.png' },
+    { pattern: /\b(earphone|earphones|wired)\b/i, image: 'assets/images/prizes/prize_earphones.png' },
+    { pattern: /\b(cover|case|bumper|pouch)\b/i, image: 'assets/images/prizes/prize_phone_cover.png' },
+    { pattern: /\b(cable|cord|type-c|usb cable|lightning cable)\b/i, image: 'assets/images/prizes/prize_fast_cable.png' }
+];
+
+const IRRELEVANT_IMAGE_PATTERN = /\b(car|cars|dodge|chrysler|sedan|coupe|suv|truck|automobile|vehicle|motorsport|racing|nascar|ford|chevrolet|mustang|camaro|engine|ship|boat|sailboat|yacht|vessel|harbor|animal|rodent|bird|fish|fruit|banana|tree|flower|plant|map_of|flag_of|coat_of_arms|signature|diagram|chart|screenshot|portrait|statue|album|poster|book_cover|wrestling|boxing|building|church)\b/i;
+
+const AMBIGUOUS_PRODUCT_WORDS = /\b(charger|adapter|adaptor|stand|holder|mouse|ring|glass|cover|case|bank|boat|apple|fan)\b/i;
+const ELECTRONICS_CONTEXT_WORDS = /\b(usb|adapter|ac|power|supply|battery|charger|electronic|electronics|device|gadget|phone|smartphone|mobile|audio|wireless|bluetooth|computer|tech|cable|screen|headphone|earphone|earbud|watch|speaker|flash|drive|trimmer|keyboard|mouse)\b/i;
 
 function normalizeMobile(raw) {
     let digits = String(raw || '').replace(/[^0-9]/g, '');
@@ -236,9 +256,6 @@ function buildImageSearchQueries(productName, category) {
         .replace(/\s+/g, ' ')
         .trim();
 
-    const queries = [];
-    if (clean) queries.push(clean);
-
     // Strip marketing specs (wattage, mAh, version numbers) to improve search accuracy
     const simplified = clean
         .replace(/\b\d+\s*(w|mah|gb|tb|mm|inch|pin|in-1)\b/gi, ' ')
@@ -246,28 +263,46 @@ function buildImageSearchQueries(productName, category) {
         .replace(/\s+/g, ' ')
         .trim();
 
-    // Disambiguate electronics brands that collide with common nouns (e.g., Boat Neckband, Apple AirPods)
-    const audioTerms = /\b(neckband|earphone|earphones|earbuds|buds|headphone|headphones|speaker|tws|audio)\b/i;
-    if (/\bboat\b/i.test(clean) && audioTerms.test(clean)) {
+    const queries = [];
+
+    // Re-scope ambiguous nouns to mobile/electronics equipment BEFORE searching Wikipedia/Wikimedia
+    if (/\b(charger|adaptor|adapter)\b/i.test(clean)) {
+        queries.push('AC adapter USB phone charger');
+        queries.push('USB-C wall power adapter');
+    } else if (/\b(stand|holder)\b/i.test(clean)) {
+        queries.push('mobile phone desk stand holder');
+    } else if (/\bmouse\b/i.test(clean)) {
+        queries.push('computer optical wireless mouse');
+    } else if (/\b(tempered|screen guard|protector)\b/i.test(clean)) {
+        queries.push('smartphone screen protector glass');
+    } else if (/\bboat\b/i.test(clean)) {
         const noBrand = simplified.replace(/\bboat\b/gi, '').trim();
-        if (noBrand) queries.push(`wireless ${noBrand}`);
+        if (noBrand) queries.push(`wireless ${noBrand} earphones`);
     } else if (/\bapple\b/i.test(clean) && !/\bapple iphone\b/i.test(clean)) {
         const noApple = simplified.replace(/\bapple\b/gi, '').trim();
-        if (noApple) queries.push(noApple);
+        if (noApple) queries.push(`${noApple} electronics`);
     }
 
-    if (simplified && simplified.toLowerCase() !== clean.toLowerCase()) {
+    if (clean && !AMBIGUOUS_PRODUCT_WORDS.test(clean)) {
+        queries.push(clean);
+    }
+
+    if (simplified && simplified.toLowerCase() !== clean.toLowerCase() && !AMBIGUOUS_PRODUCT_WORDS.test(simplified)) {
         queries.push(simplified);
     }
 
-    if (category && simplified && !simplified.toLowerCase().includes('gift')) {
-        queries.push(`${simplified} gadget`);
+    if (simplified) {
+        queries.push(`${simplified} electronics gadget`);
+    }
+
+    if (category && simplified && !/gift/i.test(category)) {
+        queries.push(`${simplified} ${category}`);
     }
 
     return [...new Set(queries.filter(q => q.length >= 2))];
 }
 
-function isUsableImageCandidate(url, title, mime, width, height, usedUrls) {
+function isUsableImageCandidate(url, title, mime, width, height, usedUrls, productName = '') {
     if (!url || !/^https:\/\//i.test(url)) return false;
     if (usedUrls.has(url)) return false;
     if (/\.(svg|pdf|ogv|ogg|webm|tif|tiff|gif)(\?|$)/i.test(url)) return false;
@@ -276,6 +311,10 @@ function isUsableImageCandidate(url, title, mime, width, height, usedUrls) {
     if (height && height < 140) return false;
     const text = `${title || ''} ${url}`.toLowerCase();
     if (IRRELEVANT_IMAGE_PATTERN.test(text)) return false;
+    // For ambiguous product names (Charger, Boat, Ring, Stand, Mouse, etc.), require electronics/device context in the result
+    if (AMBIGUOUS_PRODUCT_WORDS.test(productName || '') && !ELECTRONICS_CONTEXT_WORDS.test(text)) {
+        return false;
+    }
     return true;
 }
 
@@ -318,18 +357,31 @@ async function verifyImageReachable(url, timeoutMs = 2000) {
 }
 
 /**
- * Automatically search for a relevant, non-duplicate product image using product name.
- * Falls back cleanly to DEFAULT_PLACEHOLDER_IMAGE when offline or no suitable match exists.
+ * Automatically assign or search for a relevant, non-duplicate equipment/product image.
+ * Checks studio equipment catalog first, then strictly filtered electronics live search,
+ * falling back cleanly to DEFAULT_PLACEHOLDER_IMAGE when offline or no suitable match exists.
  */
-async function resolveAutoProductImage(db, name, category = '') {
+async function resolveAutoProductImage(db, name, category = '', excludeProductId = null) {
     const { results: existingRows } = await db.prepare(
-        "SELECT image_url FROM products WHERE image_url IS NOT NULL AND image_url != ''"
+        "SELECT id, image_url FROM products WHERE image_url IS NOT NULL AND image_url != ''"
     ).all();
-    const usedUrls = new Set((existingRows || []).map(r => String(r.image_url).trim()));
+    const usedUrls = new Set(
+        (existingRows || [])
+            .filter(r => excludeProductId === null || Number(r.id) !== Number(excludeProductId))
+            .map(r => String(r.image_url).trim())
+    );
+
+    // 1. Check built-in high-resolution studio equipment images (never duplicate another active product)
+    for (const entry of EQUIPMENT_IMAGE_CATALOG) {
+        if (entry.pattern.test(String(name || '')) && !usedUrls.has(entry.image)) {
+            return { imageUrl: entry.image, source: 'equipment_catalog' };
+        }
+    }
+
     const queries = buildImageSearchQueries(name, category);
 
     for (const q of queries) {
-        // 1. Wikipedia PageImages (clean product hero images)
+        // 2. Wikipedia PageImages (clean product hero images with strict relevance check)
         const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&origin=*`;
         const wikiData = await fetchJsonWithTimeout(wikiUrl, 3200);
         if (wikiData && wikiData.query && wikiData.query.pages) {
@@ -337,7 +389,7 @@ async function resolveAutoProductImage(db, name, category = '') {
             for (const page of pages) {
                 const thumb = page.thumbnail;
                 if (!thumb || !thumb.source) continue;
-                if (isUsableImageCandidate(thumb.source, page.title, '', thumb.width, thumb.height, usedUrls)) {
+                if (isUsableImageCandidate(thumb.source, page.title, '', thumb.width, thumb.height, usedUrls, name)) {
                     if (await verifyImageReachable(thumb.source)) {
                         return { imageUrl: thumb.source, source: 'wikipedia' };
                     }
@@ -345,7 +397,7 @@ async function resolveAutoProductImage(db, name, category = '') {
             }
         }
 
-        // 2. Wikimedia Commons bitmap file search
+        // 3. Wikimedia Commons bitmap file search
         const commonsUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent('filetype:bitmap ' + q)}&gsrlimit=8&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=500&format=json&origin=*`;
         const commonsData = await fetchJsonWithTimeout(commonsUrl, 3200);
         if (commonsData && commonsData.query && commonsData.query.pages) {
@@ -354,7 +406,7 @@ async function resolveAutoProductImage(db, name, category = '') {
                 const info = Array.isArray(page.imageinfo) ? page.imageinfo[0] : null;
                 if (!info) continue;
                 const candidate = info.thumburl || info.url;
-                if (isUsableImageCandidate(candidate, page.title, info.mime, info.width, info.height, usedUrls)) {
+                if (isUsableImageCandidate(candidate, page.title, info.mime, info.width, info.height, usedUrls, name)) {
                     if (await verifyImageReachable(candidate)) {
                         return { imageUrl: candidate, source: 'wikimedia' };
                     }
@@ -362,13 +414,13 @@ async function resolveAutoProductImage(db, name, category = '') {
             }
         }
 
-        // 3. Openverse unauthenticated image API
+        // 4. Openverse unauthenticated image API
         const openverseUrl = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=10&extension=jpg,png,webp`;
         const ovData = await fetchJsonWithTimeout(openverseUrl, 3200);
         if (ovData && Array.isArray(ovData.results)) {
             for (const item of ovData.results) {
                 const candidate = item.thumbnail || item.url;
-                if (isUsableImageCandidate(candidate, item.title, '', item.width, item.height, usedUrls)) {
+                if (isUsableImageCandidate(candidate, item.title, '', item.width, item.height, usedUrls, name)) {
                     if (await verifyImageReachable(candidate)) {
                         return { imageUrl: candidate, source: 'openverse' };
                     }
@@ -620,6 +672,33 @@ async function ensureLeadsSchema(db) {
             SET product_id = (SELECT p.id FROM products p WHERE p.product_key = leads.product_key LIMIT 1)
             WHERE product_id IS NULL AND product_key IS NOT NULL AND product_key != ''
         `).run();
+
+        // One-time repair for any previously fetched irrelevant/automotive external images (e.g. "Dodge Charger" on "Charger")
+        const imageAudit = await db.prepare(
+            "SELECT setting_value FROM app_settings WHERE setting_key = 'image_audit_v2' LIMIT 1"
+        ).first();
+        if (!imageAudit) {
+            const { results: customRows } = await db.prepare(
+                "SELECT id, product_key, name, category, image_url FROM products"
+            ).all();
+            for (const row of (customRows || [])) {
+                const imgUrl = String(row.image_url || '');
+                const isExternal = /^https?:\/\//i.test(imgUrl);
+                const matchesCatalog = EQUIPMENT_IMAGE_CATALOG.some(c => c.pattern.test(String(row.name || '')));
+                const looksIrrelevant = isExternal && (IRRELEVANT_IMAGE_PATTERN.test(imgUrl) || matchesCatalog);
+                if (looksIrrelevant) {
+                    const repaired = await resolveAutoProductImage(db, row.name, row.category || '', row.id);
+                    await db.prepare(`
+                        UPDATE products
+                        SET image_url = ?, updated_at = datetime('now', '+5 hours', '+30 minutes')
+                        WHERE id = ?
+                    `).bind(repaired.imageUrl, row.id).run();
+                }
+            }
+            await db.prepare(
+                "INSERT OR IGNORE INTO app_settings (setting_key, setting_value) VALUES ('image_audit_v2', '1')"
+            ).run();
+        }
 
         schemaChecked = true;
     } catch (e) {
@@ -981,7 +1060,7 @@ export default {
 
                 let imageUrl = existing.image_url || DEFAULT_PLACEHOLDER_IMAGE;
                 if (body.refreshImage || (name.toLowerCase() !== String(existing.name).toLowerCase() && imageUrl === DEFAULT_PLACEHOLDER_IMAGE)) {
-                    const resolved = await resolveAutoProductImage(env.DB, name, category);
+                    const resolved = await resolveAutoProductImage(env.DB, name, category, existing.id);
                     imageUrl = resolved.imageUrl;
                 }
 
